@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, MotionConfig } from "framer-motion";
 import {
@@ -27,7 +27,7 @@ import {
   ListOrdered,
   Lock,
   Shirt,
-  ArrowDownLeft,
+  Wallet,
   ArrowLeftRight,
   SkipForward,
   Bot,
@@ -331,83 +331,104 @@ function DraftBoard({
   side: Side;
   local: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const rows = draftBoard(g, side),
-    p = roster[g.pool[g.index]];
-  const roles = naturalRoles(p);
-  const n = g.squads[side].length;
+  const rows = draftBoard(g, side);
+  const football = g.mode === "Football";
+  const roles = naturalRoles(roster[g.pool[g.index]]);
+  const total = g.squads[side].length;
+  const lines = football
+    ? [[8, 9, 10], [6, 5, 7], [1, 2, 3, 4], [0]]
+    : [[0], [1, 2, 3, 4], [5, 6], [7, 8, 9, 10]];
+  const titles = ["Wicketkeeper", "Batters", "All-rounders", "Bowlers"];
+  const missing = rows.slice(0, 11).some((x) => x.mismatch);
+  function seat(i: number) {
+    const { position, player, mismatch } = rows[i];
+    const fits =
+      g.phase === "auction" &&
+      roles.includes(position) &&
+      (!player || mismatch);
+    const short =
+      player && player.name.length > 12
+        ? player.name.split(" ").at(-1)
+        : player?.name;
+    const pitch = football && i < 11;
+    return (
+      <div
+        key={i}
+        className={
+          "seat" +
+          (player ? " taken" : "") +
+          (fits ? " fits" : "") +
+          (mismatch ? " unfit" : "")
+        }
+        title={player?.name}
+      >
+        {pitch ? (
+          <div className="jersey">
+            <Shirt />
+            <b>{player?.overall ?? position}</b>
+          </div>
+        ) : null}
+        {player ? (
+          <>
+            <span className="signing">
+              {pitch ? <b>{position}</b> : null}
+              {pitch ? short : player.name}
+            </span>
+            {!pitch && <strong>{player.overall}</strong>}
+            {mismatch && <small>Plays {naturalRoles(player)[0]}</small>}
+          </>
+        ) : (
+          <span>{fits ? "Fits here" : "Open"}</span>
+        )}
+      </div>
+    );
+  }
   return (
-    <aside
-      className={expanded ? "draft expanded" : "draft"}
-      aria-label="Your squad"
-    >
-      <div className="row draft-title">
-        <h2>
-          <Shirt /> {local ? manager(g, side) + " XI" : "Your XI"}
-        </h2>
-        <b>{Math.min(11, n)}/11</b>
-        <button
-          className="toggle-squad"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? "Compact" : "Names"} <ChevronRight />
-        </button>
-      </div>
-      <div className="row draft-caption">
+    <aside className="draft" aria-label="Your squad">
+      <div className="row team-title">
+        <h2>{local ? manager(g, side) + "’s team" : "Your team"}</h2>
         <span>
-          {g.mode === "Football" ? g.shapes[side] : "Suggested roles"}
+          {football && <b>{g.shapes[side]}</b>}
+          {Math.min(11, total)} / 11 signed
         </span>
-        <span>OVR</span>
       </div>
-      <div className="seats">
-        {rows.map(({ position, player, mismatch }, i) => {
-          const fits =
-            g.phase === "auction" &&
-            roles.includes(position) &&
-            (!player || mismatch);
-          return (
-            <Fragment key={i}>
-              {i === 11 && (
-                <div className="row bench-title">
-                  <b>Substitutes</b>
-                  <span>{Math.max(0, n - 11)}/2</span>
-                </div>
-              )}
-              <div
-                title={player?.name}
-                className={[
-                  "seat",
-                  player ? "taken" : "",
-                  fits ? "fits" : "",
-                  mismatch ? "unfit" : "",
-                ].join(" ")}
-              >
-                <b>{position}</b>
-                {player ? (
-                  <>
-                    <span>
-                      {player.name}{" "}
-                      {mismatch || i >= 11 ? (
-                        <em>{naturalRoles(player).join("/")}</em>
-                      ) : null}
-                    </span>
-                    <strong>{player.overall}</strong>
-                  </>
-                ) : (
-                  <>
-                    <span>{fits ? "Fits here" : "Open"}</span>
-                    {fits ? <ArrowDownLeft /> : <span>—</span>}
-                  </>
-                )}
-              </div>
-            </Fragment>
-          );
-        })}
+      <div className={football ? "pitch" : "cricket-lines"}>
+        {football && (
+          <svg
+            className="markings"
+            viewBox="0 0 480 480"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M12 12H468V468H12Z M12 240H468 M133 12V81H347V12 M185 12V38H295V12 M133 468V399H347V468 M185 468V442H295V468" />
+            <circle cx="240" cy="240" r="57" />
+            <circle cx="240" cy="240" r="2" />
+            <path d="M202 81Q240 118 278 81 M202 399Q240 362 278 399" />
+          </svg>
+        )}
+        {lines.map((line, index) => (
+          <div className="team-line" key={index}>
+            {!football && (
+              <h3>
+                {titles[index]}{" "}
+                <span>
+                  {line.filter((i) => rows[i].player).length}/{line.length}
+                </span>
+              </h3>
+            )}
+            <div className="players">{line.map(seat)}</div>
+          </div>
+        ))}
       </div>
-      {rows.some((x) => x.mismatch) && (
-        <p className="warning">Amber marks an out-of-position player.</p>
+      {missing && (
+        <p className="misplaced">
+          Amber marks a player outside their usual role.
+        </p>
       )}
+      <div className="bench">
+        <h3>Substitutes</h3>
+        <div className="players">{[11, 12].map(seat)}</div>
+      </div>
     </aside>
   );
 }
@@ -416,9 +437,9 @@ function BidControls({ r, g, side }: LiveProps & { side: Side }) {
   const cur = price(g),
     cap = limit(g, side),
     sold = g.phase === "sold";
-  const [add, setAdd] = useState<0 | (typeof RAISES)[number]>(
-    g.bid ? RAISES[0] : 0,
-  );
+  const add = g.bid ? RAISES[0] : 0;
+  const bid = (increment: 0 | (typeof RAISES)[number]) =>
+    r.act(side, { type: "bid", add: increment, expectedPrice: cur });
   const fmt = (v: number) => money(g.mode, v);
   const status = sold
     ? "Lot closed"
@@ -434,35 +455,20 @@ function BidControls({ r, g, side }: LiveProps & { side: Side }) {
   return (
     <section className="bid-pad" aria-label="Bid controls">
       <div className="row limits">
-        <span>
-          Budget <b>{fmt(g.cash[side])}</b>
-        </span>
+        <b>Quick bid</b>
         <span>
           Max bid <b>{fmt(cap)}</b>
         </span>
       </div>
-      <div
-        className="raise-options"
-        role="group"
-        aria-label="Choose a bid increase"
-      >
-        {!g.bid && (
-          <button
-            disabled={!!status}
-            aria-pressed={add === 0}
-            onClick={() => setAdd(0)}
-          >
-            Base
-          </button>
-        )}
+      <div className="raise-options" role="group" aria-label="Bid immediately">
         {RAISES.map((v) => (
           <button
             key={v}
             disabled={!!status || cur + v > cap}
-            aria-pressed={add === v}
-            onClick={() => setAdd(v)}
+            onClick={() => bid(v)}
           >
-            +{v}M
+            <b>+{v}M</b>
+            <span>{fmt(cur + v)}</span>
           </button>
         ))}
       </div>
@@ -470,7 +476,7 @@ function BidControls({ r, g, side }: LiveProps & { side: Side }) {
         <button
           className="hammer"
           disabled={!!status || cur + add > cap}
-          onClick={() => r.act(side, { type: "bid", add, expectedPrice: cur })}
+          onClick={() => bid(add)}
         >
           <Gavel />
           {status || "Bid " + fmt(cur + add)}
@@ -569,6 +575,16 @@ function Auction({ g, r }: LiveProps) {
                     : "Base price"}
               </span>
               <strong key={price(g)}>{money(g.mode, price(g))}</strong>
+            </div>
+            <div className="funds">
+              <span>
+                <Wallet />
+                Budget left
+              </span>
+              <strong>{money(g.mode, g.cash[side])}</strong>
+              <div className="balance-track">
+                <div style={{ width: (100 * g.cash[side]) / BUDGET + "%" }} />
+              </div>
             </div>
             {sold ? (
               <div className="stamp">
@@ -919,7 +935,7 @@ function App() {
                   "02 · Win the auction",
                   "Each manager gets " +
                     money(mode, BUDGET) +
-                    " for 11 starters. Choose the base price or a raise, then tap the hammer to confirm the displayed total. On one screen, switch managers with the arrows before opening. Counterbids switch turns automatically. Each lot lasts 15s, resetting to 8s per bid. Passing is final for that lot.",
+                    " for 11 starters. Tap +10M, +25M or +50M to bid the total shown immediately. The hammer bids the base price or the smallest raise. On one screen, switch managers with the arrows before opening. Counterbids switch turns automatically. Each lot lasts 15s, resetting to 8s per bid. Passing is final for that lot.",
                 ],
                 [
                   "03 · Build your XI",

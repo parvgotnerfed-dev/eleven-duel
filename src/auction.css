@@ -28,15 +28,19 @@
 }
 .auction-room {
   display: grid;
-  grid-template-columns: minmax(0, 1.88fr) minmax(295px, 1fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
   gap: 22px;
   padding-top: 8px;
-  align-items: start;
+  --stage-height: calc(100svh - 114px);
+  padding-bottom: 24px;
   font-variant-numeric: tabular-nums;
 }
 .auction-stage {
+  align-self: start;
+  min-height: var(--stage-height);
   display: grid;
   gap: 16px;
+  grid-template-rows: 1fr auto;
   min-width: 0;
 }
 .spotlight,
@@ -53,6 +57,8 @@
   isolation: isolate;
   overflow: hidden;
   padding: 22px 28px 0;
+  display: flex;
+  flex-direction: column;
   background: linear-gradient(
     117deg,
     color-mix(in srgb, var(--accent) 36%, var(--surface)),
@@ -80,10 +86,8 @@
 }
 .lot-info span,
 .market span,
-.draft-caption,
 .badges b,
 .overall span,
-.seat b,
 .spotlight .attributes small {
   font:
     790 12px/1.2 Inter,
@@ -92,7 +96,6 @@
   text-transform: uppercase;
 }
 .lot-info span,
-.draft-title h2,
 .badges,
 .stamp,
 .countdown {
@@ -120,7 +123,8 @@
   display: flex;
   align-items: center;
   gap: clamp(15px, 2vw, 28px);
-  margin: 25px 0;
+  margin: 22px 0;
+  flex: 1;
   animation: reveal-lot 0.24s ease-out;
 }
 @keyframes reveal-lot {
@@ -207,7 +211,7 @@
   margin-left: 4px;
 }
 .bio h1 {
-  font-size: clamp(34px, 4.2vw, 56px);
+  font-size: clamp(32px, 3.65vw, 68px);
   line-height: 1.02;
   font-weight: 880;
   letter-spacing: -0.038em;
@@ -215,7 +219,7 @@
   margin: 10px 0;
 }
 .bio h1.long-name {
-  font-size: clamp(31px, 3.5vw, 46px);
+  font-size: clamp(29px, 3.05vw, 56px);
 }
 .bio p {
   font-weight: 600;
@@ -254,7 +258,7 @@
   display: block;
   line-height: 1.1;
   letter-spacing: -0.025em;
-  font-size: clamp(38px, 4vw, 54px);
+  font-size: clamp(30px, 3.1vw, 64px);
   font-weight: 880;
 }
 .market > div:first-child strong {
@@ -349,11 +353,6 @@
   min-height: 53px;
   letter-spacing: -0.03em;
 }
-.raise-options [aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 29%, var(--surface));
-  box-shadow: inset 0 0 0 2px var(--highlight);
-  color: var(--highlight);
-}
 .place-order button {
   min-height: 70px;
   font-size: 21px;
@@ -378,139 +377,460 @@
   box-shadow: none;
   color: var(--dim);
 }
-.draft {
-  padding: 22px 21px 12px;
+[data-sport]:has(.auction-room) nav,
+.auction-room {
+  width: 95%;
 }
-.draft-title svg {
+.market {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr auto;
+  gap: 12px;
+}
+.funds {
+  color: #007156;
+}
+[data-theme="dark"] .funds {
+  color: #5bf2bb;
+}
+.funds span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+}
+.funds svg {
+  width: 17px;
+  height: 17px;
+}
+.funds strong {
+  margin: 3px 0 6px;
+}
+.balance-track {
+  width: 85%;
+  height: 6px;
+  background: var(--tint);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.balance-track div {
+  height: 100%;
+  background: currentColor;
+  transition: width 0.3s;
+}
+.countdown {
+  flex-direction: column-reverse;
+  gap: 6px;
+}
+.limits > b {
+  margin: 0;
+  font-size: 18px;
+}
+.raise-options button {
+  flex-direction: column;
+  gap: 1px;
+  border: 1.5px solid color-mix(in srgb, var(--highlight) 38%, var(--rule));
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  min-height: 68px;
+}
+.raise-options button:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+}
+.raise-options b {
+  font-size: 23px;
+  font-weight: 850;
+}
+.raise-options span {
+  font-size: 14px;
+  font-weight: 700;
   color: var(--highlight);
 }
-.draft-title > b {
-  font-size: 15px;
-  background: var(--tint);
-  padding: 4px 10px;
-  border-radius: 10px;
+.draft {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.draft-caption {
-  color: var(--dim);
-  font-size: 11px;
-  margin: 14px 0 8px;
+.team-title h2 {
+  font-size: clamp(22px, 1.9vw, 36px);
 }
-.seat {
-  display: grid;
-  grid-template-columns: 52px 1fr auto;
-  align-items: center;
-  min-height: 39px;
-  gap: 10px;
-  color: var(--dim);
-  font-size: 13px;
-  border-top: 1px solid var(--rule);
-  padding: 5px 0;
-}
-.seat b {
-  text-align: center;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  background: var(--tint);
-  padding: 6px 0;
-  border-radius: 7px;
-}
-.seat strong {
-  font-size: 15px;
-}
-.seat svg {
-  width: 18px;
-  height: 18px;
-}
-.seat.taken {
-  color: inherit;
+.team-title span,
+.team-title b {
+  font-size: 14px;
   font-weight: 700;
 }
-.seat.taken b,
-.seat.fits b {
-  background: var(--accent);
-  color: #201935;
+.team-title b {
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-right: 14px;
 }
-.seat.fits {
-  color: var(--highlight);
-  font-weight: 760;
+.players {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
 }
-.seat em {
-  font-size: 11px;
-  font-style: normal;
-  color: var(--dim);
+.pitch,
+.cricket-lines {
+  flex: 1;
+  display: grid;
+  gap: 10px;
 }
-.seat.unfit b {
-  background: #ffcf77;
+.pitch {
+  background:
+    repeating-linear-gradient(0deg, #ffffff07 0 10%, transparent 10% 20%),
+    linear-gradient(150deg, #155754, #123d45);
+  position: relative;
+  isolation: isolate;
+  border-radius: 17px;
+  padding: 16px 10px;
+  color: #effffa;
+  grid-template-rows: repeat(4, 1fr);
+  align-items: center;
 }
-.seat.unfit em,
-.warning {
+.markings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #dbfff835;
+  stroke-width: 1.8;
+  fill: none;
+  z-index: -1;
+}
+.seat {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 660;
+}
+.pitch .seat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  color: #d5eeec;
+}
+.jersey {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, min(5.6vw, 7.6vh), 116px);
+  aspect-ratio: 1;
+  position: relative;
+  color: #fff;
+}
+.jersey svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  stroke-width: 0.8;
+  stroke-dasharray: 1.5 1;
+  stroke: #c8edeb;
+  fill: #10383d;
+}
+.jersey b {
+  position: relative;
+  font-size: clamp(12px, 1.05vw, 20px);
+  padding-top: 3px;
+}
+.taken .jersey svg,
+.fits .jersey svg {
+  stroke-dasharray: none;
+  stroke: transparent;
+  fill: white;
+}
+.taken .jersey b,
+.fits .jersey b {
+  color: #191734;
+  font-size: clamp(14px, 1.15vw, 22px);
+  font-weight: 900;
+}
+.pitch .taken .signing {
+  background: #0d2532;
+  color: white;
+  padding: 3px 7px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: clamp(12px, 1vw, 19px);
+}
+.signing {
+  overflow-wrap: anywhere;
+}
+.signing b {
+  color: #87efe2;
+  margin-right: 6px;
+  font-size: 0.85em;
+}
+.fits .jersey svg {
+  fill: #ffdc61;
+}
+.pitch .fits {
+  color: #ffdc61;
+}
+.pitch .unfit .jersey svg {
+  fill: #ffbb76;
+}
+.unfit small,
+.misplaced {
+  font:
+    650 12px Inter,
+    sans-serif;
   color: var(--warn);
+  text-transform: none;
 }
-.warning {
-  font-size: 12px;
-  margin-top: 8px;
+.pitch .unfit small {
+  color: #ffcf90;
 }
-.bench-title {
-  font-size: 15px;
-  padding: 14px 0 9px;
+.cricket-lines {
+  grid-template-rows: auto 1fr auto 1fr;
+  gap: 14px;
+  align-content: space-between;
 }
-.bench-title span {
+.cricket-lines .team-line {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cricket-lines h3 span {
   font-size: 13px;
   color: var(--dim);
+  margin-left: 5px;
 }
-@media (min-width: 881px) and (max-height: 800px) {
+.cricket-lines .players {
+  flex: 1;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cricket-lines .seat:only-child {
+  grid-column: 1/-1;
+}
+:is(.bench, .cricket-lines) .seat {
+  background: var(--tint);
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed color-mix(in srgb, var(--dim) 42%, transparent);
+  color: var(--dim);
+  padding: 6px 12px;
+  border-radius: 11px;
+}
+:is(.bench, .cricket-lines) .taken {
+  border: 1px solid var(--rule);
+  justify-content: space-between;
+  color: inherit;
+}
+.seat strong {
+  color: #211c39;
+  background: var(--accent);
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-weight: 850;
+}
+.cricket-lines .fits {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  color: var(--highlight);
+  border-color: currentColor;
+}
+.cricket-lines .unfit {
+  border-color: var(--warn);
+  flex-wrap: wrap;
+}
+.bench h3 {
+  margin-bottom: 7px;
+}
+@media (min-width: 1600px) {
   .auction-room {
-    padding-top: 0;
-    padding-bottom: 16px;
+    gap: 30px;
   }
-  .identity {
-    margin: 16px 0;
-  }
-  .seat {
-    min-height: 35px;
-    padding: 4px 0;
-  }
-  .spotlight .attributes {
-    margin-bottom: 16px;
-  }
-  .market {
-    padding-block: 12px;
-  }
-  .bid-pad {
-    padding-block: 15px 19px;
+  .spotlight {
+    padding-top: 32px;
   }
   .draft {
-    padding-top: 16px;
+    padding: 28px;
+  }
+  .bid-pad {
+    padding: 26px 30px 32px;
+  }
+  .raise-options button {
+    min-height: 82px;
+  }
+  .place-order button {
+    min-height: 86px;
+  }
+  .overall {
+    width: 9vw;
+  }
+  .overall strong {
+    font-size: 4.6vw;
+  }
+  .dial {
+    width: 110px;
+  }
+  .dial strong {
+    font-size: 42px;
+  }
+  .spotlight .attributes strong {
+    font-size: 24px;
+  }
+  .spotlight .attributes small,
+  .lot-info span,
+  .market span {
+    font-size: 14px;
+  }
+  .seat,
+  .team-title span,
+  .bench h3,
+  .cricket-lines h3 {
+    font-size: 18px;
   }
 }
-@media (max-width: 880px) {
+@media (max-height: 820px), (max-width: 1140px) {
+  [data-sport]:has(.auction-room) nav {
+    height: 68px;
+  }
+  .auction-room {
+    --stage-height: calc(100svh - 84px);
+    gap: 16px;
+    padding: 0 0 16px;
+  }
+  .spotlight {
+    padding: 16px 20px 0;
+  }
+  .identity {
+    margin: 14px 0;
+  }
+  .spotlight .attributes {
+    margin-bottom: 14px;
+  }
+  .market {
+    margin-inline: -20px;
+    padding: 12px 20px;
+  }
+  .dial {
+    width: 75px;
+  }
+  .bid-pad {
+    padding: 15px 20px 20px;
+  }
+  .draft {
+    gap: 12px;
+    padding: 16px;
+  }
+  .cricket-lines {
+    gap: 9px;
+  }
+  .raise-options,
+  .place-order {
+    margin-top: 11px;
+  }
+  .pitch {
+    gap: 5px;
+    padding-block: 12px;
+  }
+}
+@media (max-width: 1140px), (max-height: 700px) {
+  .overall {
+    width: 96px;
+  }
+  .overall strong {
+    font-size: 47px;
+  }
+  .market strong {
+    font-size: clamp(25px, 3vw, 40px);
+  }
+  .countdown span {
+    display: none;
+  }
+  .countdown .dial strong {
+    font-size: 24px;
+  }
+  .stamp {
+    min-height: 65px;
+    font-size: 17px;
+  }
+  .dial {
+    width: 65px;
+  }
+  .raise-options button {
+    min-height: 57px;
+  }
+  .place-order button {
+    min-height: 60px;
+  }
+  .raise-options b {
+    font-size: 19px;
+  }
+  .limits,
+  .limits b {
+    font-size: 14px;
+  }
+  .draft {
+    padding: 12px;
+  }
+  .pitch .players {
+    gap: 4px;
+  }
+  .cricket-lines .seat,
+  .bench .seat {
+    min-height: 43px;
+    font-size: 13px;
+    padding: 6px;
+  }
+  .spotlight .attributes small {
+    font-size: 9px;
+  }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .pitch .taken .signing {
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+  .pitch .seat {
+    gap: 2px;
+  }
+  .draft {
+    gap: 10px;
+  }
+  .cricket-lines .seat {
+    min-height: 42px;
+  }
+  .bio h1 {
+    font-size: clamp(32px, 3.35vw, 46px);
+  }
+  .bio h1.long-name {
+    font-size: clamp(28px, 2.8vw, 40px);
+  }
+}
+@media (max-width: 900px) {
+  .auction-stage {
+    min-height: 0;
+  }
   .auction-room {
     grid-template-columns: 100%;
-    max-width: 680px;
-    gap: 14px;
+    min-height: 0;
   }
-  .seats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 18px;
+  .pitch {
+    min-height: 420px;
   }
-  .bench-title {
-    grid-column: 1/-1;
+  .team-title span,
+  .team-title b {
+    font-size: 12px;
   }
-}
-@media (max-width: 600px) {
-  .auction-room {
-    padding-top: 0;
+  .team-title b {
+    margin-right: 7px;
   }
   .auction-stage {
     gap: 12px;
   }
+}
+@media (max-width: 600px) {
   .draft,
   .bid-pad,
   .spotlight {
-    border-radius: 19px;
-    padding: 16px;
+    border-radius: 18px;
+    padding: 14px;
   }
   .spotlight {
     padding-bottom: 0;
@@ -518,16 +838,16 @@
   .lot-info span,
   .market span {
     font-size: 10px;
+    letter-spacing: 0.04em;
   }
   .identity {
-    gap: 13px;
-    margin: 18px 0;
+    gap: 12px;
   }
   .overall {
-    width: 25%;
+    width: 24%;
   }
   .overall strong {
-    font-size: 11vw;
+    font-size: 10.6vw;
   }
   .overall span {
     font-size: 10px;
@@ -545,15 +865,13 @@
   }
   .bio h1,
   .bio h1.long-name {
-    font-size: clamp(24px, 7.5vw, 36px);
+    font-size: clamp(24px, 7.3vw, 35px);
     margin: 6px 0;
   }
   .spotlight .attributes {
     gap: 3px;
-    margin-bottom: 16px;
   }
   .spotlight .attributes small {
-    font-size: 8px;
     letter-spacing: 0;
     text-transform: none;
   }
@@ -565,199 +883,94 @@
     border-radius: 8px;
   }
   .market {
-    margin-inline: -16px;
-    padding: 12px 16px;
+    margin-inline: -14px;
+    padding: 12px 14px;
+    gap: 5px;
   }
   .market strong {
-    font-size: 34px;
+    font-size: 6.2vw;
   }
-  .countdown {
-    gap: 6px;
+  .funds svg,
+  .stamp svg {
+    display: none;
   }
-  .dial {
-    width: 65px;
+  .funds strong {
+    margin-bottom: 0;
   }
-  .dial strong {
-    font-size: 24px;
+  .balance-track {
+    margin-top: 5px;
+    height: 4px;
   }
   .stamp {
-    min-height: 65px;
-    font-size: 19px;
+    font-size: 15px;
   }
   .bid-pad {
-    padding-bottom: 19px;
+    padding-bottom: 18px;
   }
-  .limits {
-    font-size: 12px;
-  }
+  .limits,
   .limits b {
-    font-size: 14px;
-    margin-left: 2px;
+    font-size: 13px;
   }
   .raise-options,
   .place-order {
     gap: 7px;
-    margin-top: 12px;
+    margin-top: 10px;
   }
   .bid-pad button {
-    min-height: 46px;
-    font-size: 15px;
-    gap: 6px;
-  }
-  .place-order button {
-    min-height: 57px;
+    gap: 3px;
     font-size: 16px;
+  }
+  .raise-options span {
+    font-size: 12px;
   }
   .place-order .hammer {
     font-size: 20px;
   }
-  .seats {
-    column-gap: 12px;
+  .pass-lot svg {
+    width: 15px;
   }
-  .seat {
-    grid-template-columns: 35px 1fr auto;
-    gap: 5px;
+  .team-title h2 {
+    font-size: 19px;
+  }
+  .pitch {
+    padding: 10px 4px;
+    min-height: 370px;
+  }
+  .pitch .taken .signing {
+    padding: 2px 3px;
+    font-size: 11px;
+  }
+  .jersey {
+    width: 51px;
+  }
+  .pitch .seat {
     font-size: 12px;
-    overflow-wrap: anywhere;
   }
-  .seat b {
-    font-size: 10px;
-  }
-  .seat strong {
-    font-size: 13px;
-  }
-  .draft-caption span:last-child {
-    display: none;
+  .cricket-lines .seat,
+  .bench .seat {
+    font-size: 12px;
   }
 }
 @media (max-width: 365px) {
-  .market strong {
-    font-size: 29px;
-  }
-  .dial strong {
-    font-size: 22px;
-  }
-  .countdown span,
-  .pass-lot svg {
-    display: none;
-  }
-  .limits {
-    font-size: 11px;
-  }
-  .limits b {
-    font-size: 12px;
+  .dial {
+    width: 54px;
   }
   .place-order .hammer {
     font-size: 17px;
   }
-}
-.toggle-squad {
-  display: none;
-}
-@media (max-width: 880px) {
-  .toggle-squad {
-    display: flex;
-    background: var(--tint);
-    font-size: 12px;
-    min-height: 38px;
-    padding: 0 10px;
-    gap: 4px;
+  .team-title h2 {
+    font-size: 16px;
   }
-  .toggle-squad svg {
-    width: 15px;
-    transform: rotate(90deg);
-  }
-  .expanded .toggle-squad svg {
-    transform: rotate(-90deg);
-  }
-  .draft-title h2 {
-    font-size: 19px;
-  }
-  .draft-title > b {
-    margin-right: auto;
-    background: none;
-    font-size: 13px;
-  }
-  .draft:not(.expanded)
-    :is(.draft-caption, .bench-title, .seat > span:first-of-type) {
+  .team-title b {
     display: none;
   }
-  .draft:not(.expanded) .seats {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
-    margin-top: 10px;
-  }
-  .draft:not(.expanded) .seat {
-    border: none;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    background: var(--tint);
-    border-radius: 8px;
-    min-height: 45px;
-    justify-content: center;
-    padding: 3px 0;
-    line-height: 1;
-  }
-  .draft:not(.expanded) .seat b {
-    padding: 3px 0;
-    width: 100%;
-    border-radius: 5px;
-  }
-  .draft:not(.expanded) .seat.fits:not(.taken) {
-    outline: 1.5px solid var(--highlight);
-  }
-  .draft:not(.expanded) .seat:nth-last-child(2) {
-    grid-column: 6;
-  }
-  .draft:not(.expanded) .seat:nth-last-child(-n + 2) {
-    outline: 1px dashed var(--dim);
-  }
-}
-@media (max-width: 600px) {
-  .draft {
-    padding: 10px 12px 12px;
-  }
-  .draft-title h2 {
-    font-size: 17px;
-    gap: 6px;
-  }
-  .draft-title svg {
-    width: 19px;
-  }
-  .draft-title > b {
-    padding: 0;
-  }
-  .spotlight .attributes small {
-    font-size: 10px;
-  }
-}
-@media (max-width: 365px) {
-  .spotlight .attributes small {
+  .market span {
     font-size: 9px;
   }
-  .draft-title h2 {
-    font-size: 15px;
+  .spotlight .attributes small {
+    font-size: 8px;
   }
-  .draft-title h2 svg {
+  .pass-lot svg {
     display: none;
-  }
-  .identity {
-    margin-block: 10px;
-  }
-  .spotlight .attributes {
-    margin-bottom: 10px;
-  }
-  .market {
-    padding-block: 7px;
-  }
-  .bid-pad {
-    padding: 10px 12px 14px;
-  }
-  .auction-stage {
-    gap: 8px;
-  }
-  .auction-room {
-    gap: 10px;
   }
 }
