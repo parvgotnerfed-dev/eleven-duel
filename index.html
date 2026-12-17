@@ -12,6 +12,18 @@
       content="Go head to head in a live football or cricket auction. Build a starting XI and see how your tactics play out."
     />
     <link rel="icon" href="./mark.svg" />
+    <script>
+      // Resolve the palette before the first paint, including on return visits.
+      let theme = matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      try {
+        theme = localStorage.getItem("duel-theme") || theme;
+      } catch {}
+      document.documentElement.dataset.theme = theme;
+      if (theme === "dark")
+        document.querySelector('meta[name="theme-color"]').content = "#111120";
+    </script>
     <title>Eleven Duel • Sports Auction</title>
   </head>
   <body>

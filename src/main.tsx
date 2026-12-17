@@ -16,6 +16,8 @@ import {
   Plus,
   Smartphone,
   Users,
+  Sun,
+  Moon,
   Volume2,
   VolumeX,
   Star as Spark,
@@ -803,6 +805,9 @@ function App() {
     g = r.game;
   const [choice, setChoice] = useState<Mode>("Football"),
     [modal, setModal] = useState<"rules" | "leave" | null>(null),
+    [dark, setDark] = useState(
+      () => document.documentElement.dataset.theme === "dark",
+    ),
     [volume, setVolume] = useState(enabled);
   const mode = g?.mode ?? choice;
   useEffect(() => {
@@ -858,6 +863,26 @@ function App() {
               >
                 <CircleHelp />
                 <span>How to play</span>
+              </button>
+              <button
+                className="icon"
+                aria-label={
+                  dark ? "Switch to light mode" : "Switch to dark mode"
+                }
+                title={dark ? "Light mode" : "Dark mode"}
+                onClick={() => {
+                  const theme = dark ? "light" : "dark";
+                  document.documentElement.dataset.theme = theme;
+                  document
+                    .querySelector('meta[name="theme-color"]')
+                    ?.setAttribute("content", dark ? "#f9f5eb" : "#111120");
+                  try {
+                    localStorage.setItem("duel-theme", theme);
+                  } catch {}
+                  setDark(!dark);
+                }}
+              >
+                {dark ? <Sun /> : <Moon />}
               </button>
               <button
                 className="icon"

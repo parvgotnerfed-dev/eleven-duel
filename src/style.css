@@ -1317,3 +1317,155 @@ button:enabled:active {
     display: none;
   }
 }
+
+/* Night palette. Keep the printed illustrations and action chips saturated. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #090818;
+  --paper: #201f36;
+  --dim: #c3bddb;
+  --raised: #33314e;
+  --line: #494661;
+  --text: #faf7ff;
+  background: #111120;
+  color: var(--text);
+}
+[data-theme="dark"] [data-sport] {
+  --deep: var(--accent);
+  background:
+    radial-gradient(#c5a5ff17 1px, transparent 1px) 0 0/15px 15px,
+    radial-gradient(ellipse at 50% 28%, #252043, #111120 76%);
+}
+[data-theme="dark"] .brand em {
+  color: #c3a4ff;
+}
+[data-theme="dark"] :is(.cover p, .controls p, .lot p, .callout p) {
+  color: inherit;
+}
+[data-theme="dark"]
+  :is(
+    .secondary,
+    .icon,
+    select,
+    input,
+    .soft,
+    .levels,
+    .role-strip div,
+    .linegrid aside,
+    .bar button:disabled,
+    .result .grid > div,
+    .clock
+  ) {
+  background: var(--raised);
+  color: var(--text);
+}
+[data-theme="dark"] .help {
+  background: none;
+}
+[data-theme="dark"]
+  :is(
+    input,
+    .feed > div,
+    .list,
+    .squad > div,
+    .board section,
+    .slot,
+    .scorecard td,
+    .scorecard th,
+    .menu h3:not(:first-child)
+  ) {
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(.linegrid > div, .wallet) {
+  background: var(--paper);
+}
+[data-theme="dark"] :is(.wallet.lead, .controls .secondary) {
+  background: color-mix(in srgb, var(--side) 24%, var(--paper));
+}
+[data-theme="dark"]
+  :is(
+    .poster,
+    button.primary,
+    .levels [aria-pressed="true"],
+    .role-strip .covered,
+    .rating,
+    .sold,
+    .urgent,
+    .board-summary,
+    .squad small,
+    .balls b,
+    .slot.active
+  ) {
+  color: #18142b;
+  --dim: #3c3154;
+}
+[data-theme="dark"] .poster-foot span {
+  background: #fffaf1;
+}
+[data-theme="dark"] .urgent {
+  background: #ff8096;
+}
+[data-theme="dark"] .bar button {
+  box-shadow: var(--shadow);
+}
+[data-theme="dark"] .slot.mismatch:not(.active) em {
+  color: #ff9aad;
+}
+@media (hover: hover) {
+  [data-theme="dark"] .slot:enabled:not(.active):hover {
+    background: var(--raised);
+  }
+}
+[data-theme="dark"] :is(.lot, .result, .callout) {
+  --glow: var(--accent);
+  background: color-mix(in srgb, var(--glow) 16%, #17162b);
+  border-color: color-mix(in srgb, var(--glow) 68%, #17162b);
+}
+[data-theme="dark"] :is(.fx-win, .fx-goal, .fx-six, .fx-milestone) {
+  --glow: #ffda58;
+}
+[data-theme="dark"] :is(.fx-wicket, .fx-loss) {
+  --glow: #ff86a6;
+}
+[data-theme="dark"] :is(.fx-four, .fx-save) {
+  --glow: #79dcff;
+}
+[data-theme="dark"] :is(.verdict-title, .callout h2, .achievement) {
+  color: var(--glow);
+  border-color: currentColor;
+}
+[data-theme="dark"] :is(.lot, .result)::before {
+  opacity: 0.24;
+}
+[data-theme="dark"] .meter {
+  background: #101026;
+}
+[data-theme="dark"] .meter div {
+  background: var(--glow);
+}
+[data-theme="dark"] .price {
+  border-color: #ffffff50;
+}
+[data-theme="dark"] .attributes div {
+  background: #11112099;
+}
+[data-theme="dark"] .skills[open] {
+  background: var(--paper);
+}
+@media (max-width: 380px) {
+  nav .flex {
+    gap: 4px;
+  }
+  nav .icon {
+    width: 36px;
+    min-height: 36px;
+    height: 36px;
+  }
+  nav .help {
+    padding: 4px;
+  }
+  nav .brand {
+    font-size: 18px;
+    gap: 4px;
+  }
+}
