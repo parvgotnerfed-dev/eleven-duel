@@ -772,6 +772,7 @@ function App() {
               {g && (
                 <small className="mr-2 max-sm:hidden">
                   {r.isLocal ? "Local" : r.room} · {mode}
+                  {!r.isLocal && (r.viaTabs ? " · Same browser" : " · WebRTC")}
                 </small>
               )}
               <button

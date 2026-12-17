@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { DataConnection, Peer } from "peerjs";
+import type { Peer } from "peerjs";
+import { TabChannel, type Wire } from "./tabChannel";
 import { createGame, update, type Action, type Game } from "./game";
 import { type Mode, type Side } from "./types";
 
@@ -38,7 +39,9 @@ export function useRoom(loadPeer = () => import("peerjs")) {
   const [game, setGame] = useState<Game | null>(null),
     [now, setNow] = useState(Date.now);
   const current = useRef<Game | null>(null),
-    connection = useRef<DataConnection | null>(null),
+    connection = useRef<Wire | null>(null),
+    rendezvous = useRef<BroadcastChannel | null>(null),
+    candidate = useRef<TabChannel | null>(null),
     peer = useRef<Peer | null>(null),
     epoch = useRef(0),
     offset = useRef(0),
@@ -52,8 +55,15 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     if (!guest.current && connection.current?.open)
       connection.current.send({ kind: "state", game: next, time: Date.now() });
   }
+  function clearTabs() {
+    candidate.current?.close();
+    candidate.current = null;
+    rendezvous.current?.close();
+    rendezvous.current = null;
+  }
   function reset() {
     epoch.current++;
+    clearTabs();
     connection.current?.close();
     peer.current?.destroy();
     connection.current = null;
@@ -112,6 +122,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     const fail = (msg: string) => {
       if (!live()) return;
       epoch.current++;
+      clearTabs();
       peer.current?.destroy();
       setLink("error");
       setError(msg);
@@ -119,19 +130,43 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     const timeout = window.setTimeout(() => {
       if (live() && !current.current && (isGuest || !peer.current?.open))
         fail("Connection timed out. Check the code or try another network.");
-    }, 16000);
+    }, 22000);
     try {
-      const { default: Peer } = await loadPeer();
+      const { default: Peer, util } = await loadPeer();
       if (!live()) return;
-      const p = isGuest ? new Peer() : new Peer(prefix + c);
+      // Keep PeerJS defaults and offer TCP for networks that filter UDP.
+      const options = util
+        ? {
+            config: {
+              iceServers: util.defaultConfig.iceServers.map((server) => ({
+                ...server,
+                urls: Array.isArray(server.urls)
+                  ? server.urls.flatMap((url) =>
+                      url.startsWith("turn:") && !url.includes("?")
+                        ? [url, url + "?transport=tcp"]
+                        : [url],
+                    )
+                  : server.urls,
+              })),
+            },
+          }
+        : undefined;
+      const p = isGuest
+        ? new Peer(options ?? {})
+        : new Peer(prefix + c, options);
       peer.current = p;
-      function attach(dc: DataConnection) {
+      function attach(dc: Wire) {
         dc.on("error", () => {
-          if (!dc.open && !current.current && isGuest)
+          if (
+            !dc.open &&
+            !current.current &&
+            isGuest &&
+            !connection.current?.open
+          )
             fail("Could not connect to this room.");
         });
         dc.on("open", () => {
-          if (!live()) {
+          if (!live() || (isGuest && connection.current?.open)) {
             dc.close();
             return;
           }
@@ -149,6 +184,9 @@ export function useRoom(loadPeer = () => import("peerjs")) {
             }
             ticket.current = key;
           }
+          if (candidate.current && candidate.current !== dc)
+            candidate.current.close();
+          candidate.current = null;
           connection.current = dc;
           if (!isGuest) {
             const g = current.current;
@@ -169,7 +207,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
         dc.on("data", (data) => {
           if (!live()) return;
           const packet = data as Packet;
-          if (isGuest && packet?.kind === "busy") {
+          if (isGuest && dc === connection.current && packet?.kind === "busy") {
             fail("This room already has two managers.");
             return;
           }
@@ -214,12 +252,28 @@ export function useRoom(loadPeer = () => import("peerjs")) {
       });
       p.on("open", () => {
         if (!live()) return;
+        if (current.current || connection.current?.open) return;
+        const channelName = prefix + c;
         if (isGuest) {
           const key = prefix + c;
           let token = sessionStorage.getItem(key);
           if (!token) {
             token = crypto.randomUUID();
             sessionStorage.setItem(key, token);
+          }
+          const guestTicket = token;
+          if (typeof window.BroadcastChannel === "function") {
+            window.setTimeout(() => {
+              if (!live() || connection.current?.open || current.current)
+                return;
+              const id = channelName + "-" + crypto.randomUUID();
+              const tab = new TabChannel(id, guestTicket);
+              candidate.current = tab;
+              attach(tab);
+              const channel = new BroadcastChannel(channelName);
+              channel.postMessage({ id, ticket: guestTicket });
+              channel.close();
+            }, 5000);
           }
           attach(
             p.connect(prefix + c, {
@@ -228,6 +282,25 @@ export function useRoom(loadPeer = () => import("peerjs")) {
             }),
           );
         } else {
+          if (
+            typeof window.BroadcastChannel === "function" &&
+            !rendezvous.current
+          ) {
+            const channel = new BroadcastChannel(channelName);
+            rendezvous.current = channel;
+            channel.onmessage = ({ data }) => {
+              if (
+                !live() ||
+                typeof data?.id !== "string" ||
+                !data.id.startsWith(channelName + "-") ||
+                typeof data.ticket !== "string"
+              )
+                return;
+              const tab = new TabChannel(data.id, data.ticket);
+              attach(tab);
+              tab.accept();
+            };
+          }
           clearTimeout(timeout);
           setURL(c);
           setLink("waiting");
@@ -291,6 +364,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     act,
     me: (guest.current ? 1 : 0) as Side,
     isLocal: link === "local",
+    viaTabs: connection.current instanceof TabChannel,
   };
 }
 export type Room = ReturnType<typeof useRoom>;
