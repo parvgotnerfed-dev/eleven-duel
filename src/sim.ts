@@ -24,6 +24,9 @@ export interface Moment {
   text: string;
   side?: Side;
   big?: boolean;
+  balls?: string[];
+  milestones?: string[];
+  save?: boolean;
 }
 export interface Innings {
   side: Side;
@@ -109,6 +112,7 @@ function football(g: Game): Result {
       75,
     ),
   );
+  const scorers = new Map<string, number>();
   const goals = [0, 0],
     shots = [0, 0],
     target = [0, 0],
@@ -202,17 +206,22 @@ function football(g: Game): Result {
     );
     if (rand() < conversion) {
       goals[side]++;
+      const total = (scorers.get(shooter.id) ?? 0) + 1;
+      scorers.set(shooter.id, total);
       credit(shooter.name, 5);
       credit(creator.name, 3);
       record(
         "GOAL! " + shooter.name + " finishes from " + creator.name + "’s pass.",
         true,
       );
+      if (total === 3)
+        events.at(-1)!.milestones = [shooter.name + " · Hat-trick!"];
     } else {
       const keeper = teams[opp][0].name;
       saves[opp]++;
       credit(keeper, 1.2);
       record(keeper + " saves from " + shooter.name + "!");
+      events.at(-1)!.save = true;
     }
   }
   const winner = result(goals[0], goals[1]),
@@ -373,6 +382,7 @@ function cricket(g: Game): Result {
       const bowler = field[last],
         fig = card.bowl[last];
       const outcomes: string[] = [],
+        milestones: string[] = [],
         highlights: string[] = [];
       for (let ball = 0; ball < 6 && active(); ball++) {
         const p = bat[striker],
@@ -419,6 +429,8 @@ function cricket(g: Game): Result {
         if (rand() < risk) {
           card.wickets++;
           fig.wickets++;
+          if (fig.wickets === 5)
+            milestones.push(bowler.name + " · Five wickets!");
           line.out = "b " + bowler.name;
           outcomes.push("W");
           credit(bowler.name, 26);
@@ -445,12 +457,22 @@ function cricket(g: Game): Result {
           if (bye) card.extras++;
           else {
             line.runs += runs;
+            if (
+              Math.floor(line.runs / 50) > Math.floor((line.runs - runs) / 50)
+            )
+              milestones.push(
+                p.name + " · " + Math.floor(line.runs / 50) * 50 + " runs!",
+              );
             fig.runs += runs;
             credit(p.name, runs + (runs === 6 ? 1 : 0) - 0.18);
             if (runs === 6) line.sixes++;
             if (runs === 4) line.fours++;
           }
           card.runs += runs;
+          if (Math.floor(card.runs / 50) > Math.floor((card.runs - runs) / 50))
+            milestones.push(
+              manager(g, side) + " · Team " + Math.floor(card.runs / 50) * 50,
+            );
           outcomes.push(bye ? "1b" : String(runs));
           if (runs % 2) [striker, partner] = [partner, striker];
         }
@@ -462,6 +484,8 @@ function cricket(g: Game): Result {
         time: (innings.length * 120 + card.balls) / 240,
         score: [...scores],
         label: overs(card.balls) + " ov",
+        balls: outcomes,
+        milestones,
         text:
           bowler.name +
           "  ·  " +

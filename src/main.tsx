@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -10,7 +10,7 @@ import {
   Copy,
   Gavel,
   Goal,
-  Link2,
+  Trophy,
   LoaderCircle,
   LogOut,
   Plus,
@@ -18,7 +18,7 @@ import {
   Users,
   Volume2,
   VolumeX,
-  WifiOff,
+  Star as Spark,
   X,
   Shuffle,
   Clock3,
@@ -59,52 +59,13 @@ import { Match } from "./Match";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "./style.css";
 
-let sound = false,
-  ctx: AudioContext | undefined;
-function ping(f = 480) {
-  if (!sound) return;
-  try {
-    ctx ??= new AudioContext();
-    void ctx.resume();
-    const o = ctx.createOscillator(),
-      gain = ctx.createGain();
-    o.connect(gain);
-    gain.connect(ctx.destination);
-    o.frequency.value = f;
-    gain.gain.setValueAtTime(0.045, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
-    o.start();
-    o.stop(ctx.currentTime + 0.15);
-  } catch {
-    /* Audio is optional. */
-  }
-}
-function Sport({ mode }: { mode: Mode }) {
+import { enabled, play, toggle } from "./audio";
+import art from "./duel.webp";
+function Mascot({ mode }: { mode: Mode }) {
   return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      {mode === "Football" ? (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 7l5 4-2 6H9l-2-6z" fill="currentColor" />
-          <path d="M12 7V2M7 11L2.6 9M9 17l-3 3m9-3 3 3m-1-9 4.4-2" />
-        </>
-      ) : (
-        <>
-          <path d="m4 15 10-10 5 5L9 20q-2 2-4-1l-2-2zM17 7l5-5M6 15l3 3" />
-          <circle cx="19" cy="18.5" r="2.7" />
-        </>
-      )}
-    </svg>
+    <span aria-hidden className={"mascot " + mode}>
+      <img src={art} alt="" draggable={false} />
+    </span>
   );
 }
 function Modal({
@@ -150,6 +111,7 @@ function Home({
   change: (m: Mode) => void;
   r: Room;
 }) {
+  const [menu, setMenu] = useState(false);
   const [input, setInput] = useState(""),
     [copied, setCopied] = useState(false),
     [difficulty, setDifficulty] = useState<Difficulty>("Medium");
@@ -157,151 +119,102 @@ function Home({
     err = r.link === "error";
   return (
     <main className="lobby">
-      <div className="hero">
-        <AnimatePresence initial={false}>
-          <motion.img
-            key={mode}
-            src={mode === "Football" ? "./football.webp" : "./cricket.webp"}
-            alt=""
-            initial={{ opacity: 0, scale: 1.06 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.36 }}
-          />
-        </AnimatePresence>
-        <div className="heroText">
-          <div className="eyebrow">
-            <i />
-            {standalone ? "Offline 1v1 auction" : "Live 1v1 auction"}
-          </div>
-          <h1>
-            Build your
-            <br />
-            <em>dream XI.</em>
-          </h1>
-          <div className="selector">
-            {(["Football", "Cricket"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                aria-pressed={mode === m}
-                onClick={() => change(m)}
-              >
-                {mode === m && (
-                  <motion.span
-                    layoutId="sport"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.38 }}
-                  />
-                )}
-                <Sport mode={m} />
-                <b>{m}</b>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="cover">
+        <h1>
+          <span>ELEVEN</span> <em>DUEL</em>
+        </h1>
+        <p>Outbid your rival. Build your XI. Win the match.</p>
       </div>
-      <section className="panel room ai-room">
-        <div className="flex items-center gap-4">
-          <span className="badge">
-            <Bot />
-          </span>
-          <div>
-            <h2>Play with AI</h2>
-            <p>Build your XI against a computer manager.</p>
-          </div>
-        </div>
-        <div className="ai-choices" aria-label="AI difficulty">
-          {difficulties.map((d) => (
-            <button
-              key={d}
-              className="secondary"
-              aria-pressed={d === difficulty}
-              onClick={() => setDifficulty(d)}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
-        <button
-          className="primary wide"
-          onClick={() => r.solo(mode, difficulty)}
-        >
-          Start Solo <ArrowRight />
-        </button>
-      </section>
-      {!standalone && (
-        <div className="rooms">
-          <section className="panel room">
-            <div className="flex items-center gap-4">
-              <span className="badge">
-                <Plus />
+      <div className="posters">
+        {(["Football", "Cricket"] as const).map((m) => (
+          <button
+            className={"poster " + m}
+            key={m}
+            onClick={() => {
+              change(m);
+              setMenu(true);
+            }}
+          >
+            <Mascot mode={m} />
+            <span className="poster-foot">
+              <b>{m}</b>
+              <span>
+                <ArrowRight />
               </span>
-              <div>
-                <h2>Create Room</h2>
-                <p>Invite a friend with a link.</p>
-              </div>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="pick">
+        <Spark fill="currentColor" size={15} /> Choose your sport{" "}
+        <Spark fill="currentColor" size={15} />
+      </div>
+      {menu && r.link === "home" && (
+        <Modal title={mode} close={() => setMenu(false)}>
+          <div className="menu">
+            <h3>
+              <Bot /> Play with AI
+            </h3>
+            <div className="levels">
+              {difficulties.map((d) => (
+                <button
+                  key={d}
+                  aria-pressed={difficulty === d}
+                  onClick={() => setDifficulty(d)}
+                >
+                  {d}
+                </button>
+              ))}
             </div>
             <button
               className="primary wide"
-              onClick={() => void r.online(mode)}
+              onClick={() => r.solo(mode, difficulty)}
             >
-              Create Room <ArrowRight />
+              Start solo <ArrowRight />
             </button>
-          </section>
-          <section className="panel room">
-            <div className="flex items-center gap-4">
-              <span className="badge">
-                <Link2 />
-              </span>
-              <div>
-                <h2>Join Room</h2>
-                <p>Enter your friend’s room code.</p>
-              </div>
-            </div>
-            <form
-              className="flex gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (input.length === 4) void r.online(mode, input);
-              }}
-            >
-              <input
-                aria-label="Room code"
-                autoCapitalize="characters"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="ABCD"
-                value={input}
-                onChange={(e) =>
-                  setInput(
-                    e.target.value
-                      .toUpperCase()
-                      .replace(/[^A-Z]/g, "")
-                      .slice(0, 4),
-                  )
-                }
-              />
-              <button className="secondary join" disabled={input.length !== 4}>
-                Join <ArrowUpRight />
-              </button>
-            </form>
-          </section>
-        </div>
+            {!standalone && (
+              <>
+                <h3>
+                  <Users /> Play online
+                </h3>
+                <button
+                  className="secondary wide"
+                  onClick={() => void r.online(mode)}
+                >
+                  <Plus /> Create room
+                </button>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (input.length === 4) void r.online(mode, input);
+                  }}
+                >
+                  <input
+                    aria-label="Room code"
+                    placeholder="Room code"
+                    value={input}
+                    autoComplete="off"
+                    onChange={(e) =>
+                      setInput(
+                        e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z]/g, "")
+                          .slice(0, 4),
+                      )
+                    }
+                  />
+                  <button disabled={input.length !== 4} className="secondary">
+                    Join <ArrowUpRight />
+                  </button>
+                </form>
+              </>
+            )}
+            <button className="soft wide" onClick={() => r.local(mode)}>
+              <Smartphone /> Pass &amp; Play <ChevronRight />
+            </button>
+          </div>
+        </Modal>
       )}
-      <button
-        className={"panel local wide " + (standalone ? "mt-5" : "")}
-        onClick={() => r.local(mode)}
-      >
-        <Smartphone />
-        <b>Pass &amp; Play</b>
-        <span className="tag">
-          <WifiOff size={13} />
-          Offline
-        </span>
-        <span className="muted ml-auto text-sm max-sm:hidden">
-          Two players, one device
-        </span>
-        <ChevronRight className="max-sm:ml-auto" />
-      </button>
       {r.link !== "home" && (
         <Modal
           title={
@@ -364,6 +277,9 @@ function Home({
 export type LiveProps = { r: Room; g: Game };
 function Clock({ g, r }: LiveProps) {
   const seconds = Math.max(0, Math.ceil((g.end - r.now) / 1000));
+  useEffect(() => {
+    if (seconds > 0 && seconds <= 3 && g.phase !== "sold") play("tick");
+  }, [seconds, g.phase]);
   return (
     <strong className={"clock " + (seconds <= 4 ? "urgent" : "")}>
       <Clock3 size={17} />
@@ -490,11 +406,11 @@ function Auction({ g, r }: LiveProps) {
     Math.min(1, (g.end - r.now) / (g.bid ? 8000 : 15000)),
   );
   useEffect(() => {
-    if (sold) ping(190);
-    else if (g.bid) ping(720);
+    if (sold) play(g.leader === null ? "pass" : "sold");
+    else if (g.bid) play("bid");
   }, [sold, g.bid]);
   return (
-    <main className="play">
+    <main className="play auction">
       <div className="row sub">
         <span className="eyebrow">
           <Gavel size={18} />
@@ -551,6 +467,7 @@ function Auction({ g, r }: LiveProps) {
             <Clock g={g} r={r} />
           </span>
         </div>
+        <Mascot mode={g.mode} />
         <motion.div
           key={p.id}
           initial={{ opacity: 0, y: 7 }}
@@ -574,7 +491,10 @@ function Auction({ g, r }: LiveProps) {
                 p.bowlingType === "None" ? "Non-bowler" : p.bowlingType,
               ].join(" · ")}
         </p>
-        <Attributes p={p} />
+        <details className="skills" key={p.id + "stats"}>
+          <summary>Player stats</summary>
+          <Attributes p={p} />
+        </details>
         <div className="row price">
           <small>
             {g.leader === null
@@ -645,7 +565,7 @@ function Auction({ g, r }: LiveProps) {
                       className="soft grow"
                       onClick={() => r.act(s, { type: "pass" })}
                     >
-                      Pass / Fold
+                      Pass
                     </button>
                   </div>
                 </>
@@ -667,7 +587,7 @@ function Auction({ g, r }: LiveProps) {
         })}
       </div>
       <p className="hint">
-        Bid limits account for the cheapest remaining starters. Next up ·{" "}
+        Next up ·{" "}
         {g.pool[g.index + 1]
           ? roster[g.pool[g.index + 1]].name
           : g.round === 1
@@ -726,7 +646,7 @@ function Lineup({ g, r }: LiveProps) {
     select(null);
   }
   return (
-    <main className="play">
+    <main className="play lineup">
       <div className="row sub">
         <div className="eyebrow">
           {football ? <Goal /> : <ListOrdered />}
@@ -775,9 +695,9 @@ function Lineup({ g, r }: LiveProps) {
       <p>
         {locked
           ? "Lineup locked. Waiting for the other manager."
-          : "Tap two players to swap or drag to reorder. Lock your XI before the clock runs out or forfeit."}
+          : "Tap two players to swap. Lock your XI before time runs out."}
       </p>
-      {football && <p>Amber shows a position penalty.</p>}
+
       <div className="linegrid">
         <div>
           {list.map((p, i) => {
@@ -801,7 +721,11 @@ function Lineup({ g, r }: LiveProps) {
                 onClick={() =>
                   selected === null ? select(i) : swap(selected, i)
                 }
-                className={"slot wide " + (selected === i ? "active" : "")}
+                className={
+                  "slot wide " +
+                  (selected === i ? "active" : "") +
+                  (penalty ? " mismatch" : "")
+                }
               >
                 <small>
                   {i >= 11 ? "SUB" : football ? positions[i] : i + 1}
@@ -821,7 +745,15 @@ function Lineup({ g, r }: LiveProps) {
         <aside className="panel">
           <h3>{selected === null ? "Tactical report" : list[selected].name}</h3>
           {selected === null ? (
-            notes.map((n) => <p key={n}>{n}</p>)
+            <>
+              <p>{notes[0]}</p>
+              <details>
+                <summary>Team insights</summary>
+                {notes.slice(1).map((n) => (
+                  <p key={n}>{n}</p>
+                ))}
+              </details>
+            </>
           ) : (
             <>
               <p>
@@ -871,7 +803,7 @@ function App() {
     g = r.game;
   const [choice, setChoice] = useState<Mode>("Football"),
     [modal, setModal] = useState<"rules" | "leave" | null>(null),
-    [volume, setVolume] = useState(false);
+    [volume, setVolume] = useState(enabled);
   const mode = g?.mode ?? choice;
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -896,7 +828,7 @@ function App() {
             const rect = b.getBoundingClientRect();
             b.style.setProperty("--x", e.clientX - rect.left + "px");
             b.style.setProperty("--y", e.clientY - rect.top + "px");
-            ping();
+            if (!b.classList.contains("icon")) play("tap");
           }
         }}
       >
@@ -907,19 +839,16 @@ function App() {
               aria-label="Eleven Duel home"
               onClick={() => (g ? setModal("leave") : r.home())}
             >
-              <svg viewBox="0 0 42 32">
-                <path d="M5 1h16L11 31H1l7-21H2zm20 0h16L31 31H21l7-21h-6z" />
-              </svg>
-              ELEVEN<em>DUEL</em>
+              <Trophy fill="#ffda55" />{" "}
+              <span>
+                ELEVEN <em>DUEL</em>
+              </span>
             </button>
             <div className="flex gap-2 items-center">
               {g && (
                 <small className="mr-2 max-sm:hidden">
                   {g.ai ? "AI · " + g.ai : r.isLocal ? "Local" : r.room} ·{" "}
                   {mode}
-                  {!g.ai &&
-                    !r.isLocal &&
-                    (r.viaTabs ? " · Same browser" : " · WebRTC")}
                 </small>
               )}
               <button
@@ -934,9 +863,8 @@ function App() {
                 className="icon"
                 aria-label={volume ? "Mute" : "Enable sound"}
                 onClick={() => {
-                  sound = !volume;
-                  setVolume(sound);
-                  ping(620);
+                  toggle(!volume);
+                  setVolume(!volume);
                 }}
               >
                 {volume ? <Volume2 /> : <VolumeX />}
@@ -1011,7 +939,7 @@ function App() {
         )}
         {modal === "leave" && (
           <Modal title="Leave game?" close={() => setModal(null)}>
-            <p>Leaving ends your session. A host leaving closes the room.</p>
+            <p>Leaving ends this game.</p>
             <div className="flex gap-3 mt-5">
               <button className="secondary grow" onClick={() => setModal(null)}>
                 Stay

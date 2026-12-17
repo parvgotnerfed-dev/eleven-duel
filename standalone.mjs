@@ -17,13 +17,6 @@ const result = await build({
 });
 const js = result.output.find((x) => x.type === "chunk").code;
 const css = result.output.find((x) => x.fileName.endsWith(".css")).source;
-const images = Object.fromEntries(
-  ["football", "cricket"].map((m) => [
-    "./" + m + ".webp",
-    "data:image/webp;base64," +
-      readFileSync("public/" + m + ".webp").toString("base64"),
-  ]),
-);
 const html = readFileSync("index.html", "utf8")
   .replace(/<link rel="icon"[^>]*>/, "")
   .replace("</head>", () => "<style>" + css + "</style></head>")
@@ -34,8 +27,5 @@ const html = readFileSync("index.html", "utf8")
       js.replace(/<\/script/gi, "<\\/script") +
       "</script>",
   );
-let output = html;
-for (const [path, data] of Object.entries(images))
-  output = output.replaceAll(path, data);
 mkdirSync("standalone", { recursive: true });
-writeFileSync("standalone/Eleven-Duel-Offline.html", output);
+writeFileSync("standalone/Eleven-Duel-Offline.html", html);

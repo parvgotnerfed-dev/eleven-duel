@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
+import { play, type Cue } from "./audio";
 import { motion } from "framer-motion";
 import { FastForward, Share2, Trophy, RotateCw, Radio } from "lucide-react";
 import { simulate, overs, type Result, type Innings } from "./sim";
@@ -11,7 +12,7 @@ async function share(g: Game, result: Result) {
   canvas.width = 1120;
   canvas.height = 1120;
   const c = canvas.getContext("2d")!,
-    accent = g.mode === "Football" ? "#39efa1" : "#37deff";
+    accent = g.mode === "Football" ? "#c5afff" : "#79ddff";
   c.fillStyle = "#09090b";
   c.fillRect(0, 0, 1120, 1120);
   function text(
@@ -68,7 +69,7 @@ async function share(g: Game, result: Result) {
 }
 function Card({ c, g }: { c: Innings; g: Game }) {
   return (
-    <details className="panel scorecard" open>
+    <details className="panel scorecard">
       <summary>
         {manager(g, c.side)} · {c.runs}/{c.wickets} ({overs(c.balls)} ov)
       </summary>
@@ -133,13 +134,82 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
   const result = useMemo(() => simulate(g), [g]);
   const [notice, setNotice] = useState("");
   const done = g.phase === "verdict",
-    progress = done ? 1 : clamp(1 - (g.end - r.now) / duration(g.mode), 0, 1);
+    progress = done
+      ? 1
+      : clamp((1 - (g.end - r.now) / duration(g.mode)) * 1.04, 0, 1);
   const events = result.events.filter((e) => e.time <= progress).reverse(),
     last = events[0];
   const football = g.mode === "Football";
+  const verdict =
+    result.winner === null
+      ? "draw"
+      : r.isLocal || result.winner === r.me
+        ? "win"
+        : "loss";
+  const title =
+    result.winner === null
+      ? g.forfeit
+        ? "No contest"
+        : "Draw!"
+      : r.isLocal
+        ? result.headline
+        : verdict === "win"
+          ? "Victory!"
+          : "Defeat";
+  const balls = last.balls ?? [];
+  const moments = last.milestones ?? [];
+  const cue: Cue = moments.length
+    ? "milestone"
+    : football
+      ? last.big
+        ? "goal"
+        : last.save
+          ? "save"
+          : events.length === 1
+            ? "start"
+            : "tap"
+      : balls.includes("W")
+        ? "wicket"
+        : balls.includes("6")
+          ? "six"
+          : balls.includes("4")
+            ? "four"
+            : balls.length
+              ? "run"
+              : "start";
+  const runs = balls.reduce((n, b) => n + (parseInt(b) || 0), 0);
+  const caption = football
+    ? last.big
+      ? "GOAL!"
+      : last.save
+        ? "Saved!"
+        : last.label === "45′"
+          ? "Half-time"
+          : events.length === 1
+            ? "Kick-off"
+            : "Off target"
+    : balls.length
+      ? [
+          balls.includes("W") ? "Wicket!" : "",
+          balls.includes("6") ? "Six!" : balls.includes("4") ? "Four!" : "",
+          "+" + runs + " runs",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "Toss";
+  const key = done ? "verdict" : String(events.length);
+  const previous = useRef("");
+  useEffect(() => {
+    if (previous.current === key) return;
+    previous.current = key;
+    play(done ? verdict : cue);
+  }, [key, done, verdict, cue]);
+  const fx = done ? verdict : cue;
+  const celebrate = ["win", "goal", "six", "milestone", "four"].includes(fx);
+
   const log = (
     <section className="panel feed">
-      {events.map((e, i) => (
+      {(done ? events : events.slice(1, 5)).map((e, i) => (
         <motion.div
           key={events.length - i}
           initial={i === 0 ? { opacity: 0.1, x: -6 } : false}
@@ -156,7 +226,7 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
     </section>
   );
   return (
-    <main className="play">
+    <main className="play match">
       <div className="row sub">
         <span className="eyebrow">
           {done ? <Trophy /> : <Radio />}
@@ -186,7 +256,24 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
         )}
       </div>
       {notice && <p>{notice}</p>}
-      <section className="panel result">
+      <section className={"panel result fx-" + fx}>
+        {celebrate && (
+          <div className="burst" aria-hidden key={"burst" + key}>
+            {Array.from({ length: done ? 48 : 22 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: ((i * 37) % 100) + "%",
+                  animationDelay: (i % 7) * 0.055 + "s",
+                  background: ["#ffd755", "#fb5776", "#825aff", "#32dbcb"][
+                    i % 4
+                  ],
+                }}
+              />
+            ))}
+          </div>
+        )}
+        {done && <div className="verdict-title">{title}</div>}
         <small>
           {g.forfeit
             ? "Forfeit"
@@ -203,14 +290,14 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
                 <i />
                 {manager(g, s)}
               </b>
-              <strong>{last.score[s]}</strong>
+              <strong key={last.score[s]}>{last.score[s]}</strong>
               <p>{football ? g.shapes[s] : "T20"}</p>
             </div>
           ))}
         </div>
         {done ? (
           <>
-            <h2>{result.headline}</h2>
+            {title !== result.headline && <h2>{result.headline}</h2>}
             {!g.forfeit && (
               <p className="mt-2">
                 Player of the match · <b>{result.star}</b>
@@ -225,49 +312,51 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
       </section>
       {!done ? (
         <>
-          <h3 className="my-4">Live commentary</h3>
-          {log}
+          <section
+            key={key}
+            className={"panel callout fx-" + cue}
+            aria-live="polite"
+          >
+            <small>
+              {last.side === undefined ? g.mode : manager(g, last.side)} ·{" "}
+              {last.label}
+            </small>
+            <h2>{caption}</h2>
+            {balls.length > 0 && (
+              <div className="balls">
+                {balls.map((b, i) => (
+                  <b
+                    key={i}
+                    data-ball={b}
+                    style={{ animationDelay: i * 0.06 + "s" }}
+                  >
+                    {b}
+                  </b>
+                ))}
+              </div>
+            )}
+            {moments.map((m) => (
+              <b key={m} className="achievement">
+                ★ {m}
+              </b>
+            ))}
+            <p>
+              {balls.length
+                ? last.text.split(balls.join("  "))[1]?.trim() ||
+                  "Bowled by " + last.text.split("  ·  ")[0]
+                : last.text.replace(/^GOAL! /, "")}
+            </p>
+          </section>
+          {events.length > 1 && (
+            <>
+              <h3 className="my-4">Earlier plays</h3>
+              {log}
+            </>
+          )}
         </>
       ) : (
         <>
-          <div className="panel breakdown">
-            <h3>Tactical breakdown</h3>
-            <p>{result.report}</p>
-            {result.stats.map(([name, a, b]) => (
-              <div className="row list" key={name}>
-                <strong>{a}</strong>
-                <span>{name}</span>
-                <strong>{b}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {sides.map((s) => (
-              <div key={s} className={"panel squad side" + s}>
-                <h3>
-                  <i />
-                  {manager(g, s)}
-                </h3>
-                {xi(g, s).map((p) => (
-                  <div key={p.id}>
-                    <small>{role(p)}</small>
-                    {p.name}
-                  </div>
-                ))}
-                {result.notes[s].map((note) => (
-                  <p key={note}>{note}</p>
-                ))}
-              </div>
-            ))}
-          </div>
-          {result.innings?.map((c) => (
-            <Card key={c.side} c={c} g={g} />
-          ))}
-          <details className="mt-4">
-            <summary>Match commentary</summary>
-            {log}
-          </details>
-          <div className="bar flex gap-2">
+          <div className="post-actions flex gap-2">
             <button className="secondary grow" onClick={leave}>
               Lobby
             </button>
@@ -280,6 +369,56 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
               {r.error || (g.ready[r.me] ? "Rematch requested" : "Rematch")}
             </button>
           </div>
+          {result.events.some((e) => e.milestones?.length) && (
+            <details className="panel recap">
+              <summary>Milestones</summary>
+              {result.events
+                .flatMap((e) => e.milestones ?? [])
+                .map((m, i) => (
+                  <p key={i}>★ {m}</p>
+                ))}
+            </details>
+          )}
+          <div className="panel breakdown">
+            <h3>Tactical breakdown</h3>
+            <p>{result.report}</p>
+            {result.stats.map(([name, a, b]) => (
+              <div className="row list" key={name}>
+                <strong>{a}</strong>
+                <span>{name}</span>
+                <strong>{b}</strong>
+              </div>
+            ))}
+          </div>
+          <details className="panel recap">
+            <summary>Starting XIs</summary>
+            <div className="grid grid-cols-2 gap-3">
+              {sides.map((s) => (
+                <div key={s} className={"panel squad side" + s}>
+                  <h3>
+                    <i />
+                    {manager(g, s)}
+                  </h3>
+                  {xi(g, s).map((p) => (
+                    <div key={p.id}>
+                      <small>{role(p)}</small>
+                      {p.name}
+                    </div>
+                  ))}
+                  {result.notes[s].map((note) => (
+                    <p key={note}>{note}</p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </details>
+          {result.innings?.map((c) => (
+            <Card key={c.side} c={c} g={g} />
+          ))}
+          <details className="mt-4">
+            <summary>Match commentary</summary>
+            {log}
+          </details>
         </>
       )}
     </main>
