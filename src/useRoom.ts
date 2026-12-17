@@ -18,7 +18,8 @@ const code = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
-const prefix = "eleven-duel-v5-";
+// Both peers simulate locally. Keep older scoring rules out of new rooms.
+const prefix = "eleven-duel-v6-";
 type Link =
   | "home"
   | "local"

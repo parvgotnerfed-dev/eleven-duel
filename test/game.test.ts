@@ -108,6 +108,13 @@ for (const m of modes) {
     for (let seed = 100; seed < 140; seed++) {
       const g = draft(m, seed);
       const x = simulate(g);
+      const grades = sides.map((s) =>
+        m === "Football"
+          ? footballGrade(xi(g, s) as Football[], g.shapes[s])
+          : cricketGrade(xi(g, s) as Cricket[], g.pitch),
+      );
+      const [a, b] = grades.map((t) => Number(t.strength.toFixed(9)));
+      assert.equal(x.winner, a === b ? null : a > b ? 0 : 1);
       assert.deepEqual(x, simulate(structuredClone(g)));
       assert.deepEqual(x.events.at(-1)?.score, x.scores);
       assert.ok(x.events.every((e) => e.time >= 0 && e.time <= 1));
@@ -211,7 +218,7 @@ test("short squad forfeits rather than receiving unsold stars", () => {
   assert.equal(simulate(g).winner, 0);
 });
 
-test("balanced cricket XI beats a lone elite bowler on team strength and usually on the scoreboard", () => {
+test("balanced cricket XI beats a lone elite bowler on team strength and always on the scoreboard", () => {
   const c = players.Cricket as Cricket[];
   const take = (role: Cricket["role"], count: number, high: boolean) =>
     c
@@ -241,7 +248,7 @@ test("balanced cricket XI beats a lone elite bowler on team strength and usually
     g.squads = [strong.map((p) => p.id), weak.map((p) => p.id)];
     if (simulate(g).winner === 0) wins++;
   }
-  assert.ok(wins >= 72, "balanced XI wins " + wins + "/80");
+  assert.equal(wins, 80);
   assert.equal(c.find((p) => p.name === "Mustafizur Rahman")!.overall, 79);
 });
 
@@ -304,3 +311,93 @@ test("the squad tracker distinguishes missing fullbacks and counts versatile pla
   assert.deepEqual(groups(g, 0)[1].open, ["RB"]);
   assert.equal(groups(g, 0).flatMap((row) => row.members).length, 5);
 });
+
+for (const mode of modes) {
+  test(
+    mode +
+      " strength decides the score for either manager, including ties and narrow wins",
+    () => {
+      const g = draft(mode, 521);
+      const original = structuredClone(g.squads);
+      for (const s of sides) {
+        g.squads[s] = [...original[0]];
+        g.squads[other(s)] = [...original[1]];
+        for (let seed = 1; seed <= 80; seed++) {
+          g.seed = seed;
+          g.toss = seed % 2 === 0 ? 0 : 1;
+          const res = simulate(g);
+          const [a, b] = res.strengths!.map(Number);
+          const expected = a === b ? null : a > b ? 0 : 1;
+          assert.equal(res.winner, expected);
+          const [home, away] = res.scores.map((x) => parseInt(x));
+          assert.equal(home === away ? null : home > away ? 0 : 1, expected);
+          assert.deepEqual(res.events.at(-1)?.score, res.scores);
+          if (mode === "Football") {
+            for (const side of sides)
+              assert.equal(
+                res.events.filter((e) => e.big && e.side === side).length,
+                Number(res.scores[side]),
+              );
+          } else {
+            for (const card of res.innings!) {
+              const balls = res.events
+                .filter((e) => e.side === card.side)
+                .flatMap((e) => e.balls ?? []);
+              assert.equal(
+                balls.reduce((sum, ball) => sum + (parseInt(ball) || 0), 0),
+                card.runs,
+              );
+              assert.equal(balls.filter((b) => b === "W").length, card.wickets);
+              assert.ok(
+                card.wickets === 10 ||
+                  card.balls === 120 ||
+                  res.winner === card.side,
+              );
+            }
+          }
+        }
+      }
+      g.squads[1] = [...g.squads[0]];
+      g.shapes[1] = g.shapes[0];
+      for (let i = 0; i < 20; i++) {
+        g.seed = i;
+        const tie = simulate(g);
+        assert.equal(tie.winner, null);
+        assert.equal(parseInt(tie.scores[0]), parseInt(tie.scores[1]));
+      }
+    },
+  );
+}
+for (const mode of modes) {
+  test(
+    mode + " reveals the difference when strengths round to the same tenth",
+    () => {
+      const g = createGame(mode, 100, 0);
+      g.pitch = "Green Seamer";
+      const strength = (team: (typeof players)[typeof mode]) =>
+        mode === "Football"
+          ? footballGrade(team as Football[], g.shapes[0]).strength
+          : cricketGrade(team as Cricket[], g.pitch).strength;
+      const common = players[mode].filter((_, i) => i % 13 === 0).slice(1, 11);
+      const seen = new Map<string, { value: number; ids: string[] }>();
+      // Change one pick to produce a real close call using the current player data.
+      for (const p of players[mode]) {
+        if (common.includes(p)) continue;
+        const team = [p, ...common],
+          ids = team.map((x) => x.id),
+          value = strength(team);
+        const prev = seen.get(value.toFixed(1));
+        if (prev && Math.abs(prev.value - value) > 1e-6) {
+          g.squads = [prev.ids, ids];
+          const match = simulate(g);
+          assert.equal(match.winner, prev.value > value ? 0 : 1);
+          const [a, b] = match.strengths!.map(Number);
+          assert.equal(Math.sign(a - b), Math.sign(prev.value - value));
+          return;
+        }
+        seen.set(value.toFixed(1), { value, ids });
+      }
+      assert.fail("Expected a pair of closely matched teams");
+    },
+  );
+}

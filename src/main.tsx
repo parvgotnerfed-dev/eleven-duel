@@ -528,11 +528,16 @@ function Auction({ g, r }: LiveProps) {
     <main className="auction-room">
       <div className="auction-stage">
         <section className={"spotlight" + (urgent ? " closing" : "")}>
-          <div className="row lot-info">
+          <div className={"row lot-info" + (r.isLocal ? " shared" : "")}>
             <span>
               <i />
-              {g.stage} · Lot {g.index + 1}
+              <span className="stage-name">{g.stage} ·</span> Lot {g.index + 1}
             </span>
+            <div className="rival-purse">
+              <Wallet aria-hidden="true" />
+              {r.isLocal ? manager(g, other(side)) : "Opponent"} purse
+              <strong>{money(g.mode, g.cash[other(side)])}</strong>
+            </div>
             {r.isLocal && (
               <button
                 disabled={sold || !canAct(other(side))}
@@ -950,7 +955,7 @@ function App() {
                 ],
                 [
                   "05 · Watch the match",
-                  "Watch the simulation live or both vote to skip. Share the verdict card or start a fresh auction.",
+                  "The higher team strength always wins. Equal strengths draw. Watch live or both vote to skip. Share the verdict card or start a fresh auction.",
                 ],
               ].map(([t, p]) => (
                 <div key={t}>

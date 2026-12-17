@@ -39,6 +39,8 @@ async function share(g: Game, result: Result) {
       s ? "#ffc56f" : accent,
       480,
     );
+    if (result.strengths)
+      text("Team strength  " + result.strengths[s], x, 209, 23, accent);
     xi(g, s).forEach((p, i) => {
       const y = 300 + i * 61;
       c.fillStyle = i % 2 ? "#141416" : "#1b1b1f";
@@ -291,7 +293,20 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
                 {manager(g, s)}
               </b>
               <strong key={last.score[s]}>{last.score[s]}</strong>
-              <p>{football ? g.shapes[s] : "T20"}</p>
+              <p>
+                {done && result.strengths ? (
+                  <>
+                    Team strength{" "}
+                    <span className="font-extrabold">
+                      {result.strengths[s]}
+                    </span>
+                  </>
+                ) : football ? (
+                  g.shapes[s]
+                ) : (
+                  "T20"
+                )}
+              </p>
             </div>
           ))}
         </div>

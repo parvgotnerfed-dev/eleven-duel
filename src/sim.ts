@@ -50,6 +50,7 @@ export interface Result {
   events: Moment[];
   scores: Pair<string>;
   winner: Side | null;
+  strengths?: Pair<string>;
   headline: string;
   star: string;
   notes: Pair<string[]>;
@@ -59,7 +60,21 @@ export interface Result {
 }
 export const overs = (n: number) =>
   Math.floor(n / 6) + (n % 6 ? "." + (n % 6) : "");
-const result = (a: number, b: number) => (a === b ? null : a > b ? 0 : 1);
+// Resolve the match before generating any highlights. Ignore floating-point
+// noise, then use enough precision to make even a narrow win visible.
+function decision(grades: { strength: number }[]) {
+  const [a, b] = grades.map((g) => Number(g.strength.toFixed(9)));
+  const winner: Side | null = a === b ? null : a > b ? 0 : 1;
+  let digits = 1;
+  while (
+    winner !== null &&
+    digits < 9 &&
+    a.toFixed(digits) === b.toFixed(digits)
+  )
+    digits++;
+  const strengths: Pair<string> = [a.toFixed(digits), b.toFixed(digits)];
+  return { winner, strengths };
+}
 export const simulate = (g: Game): Result => {
   if (g.forfeit || g.squads.some((s) => s.length < 11)) {
     const failed = g.forfeit ?? g.squads.map((s) => s.length < 11);
@@ -103,6 +118,22 @@ function football(g: Game): Result {
   const rand = random(g.seed ^ 0xbadcafe),
     teams = sides.map((s) => xi(g, s) as Football[]);
   const grades = sides.map((s) => footballGrade(teams[s], g.shapes[s]));
+  const { winner, strengths } = decision(grades);
+  // Schedule scoring plays up front. All other attempts miss or are saved.
+  const gap = Math.abs(grades[0].strength - grades[1].strength);
+  const level = Math.floor((rand() * rand() * 4) / (1 + gap / 14));
+  const marginGoals = 1 + Math.min(5, Math.floor(gap / 6 + rand() * 1.3));
+  const minutes = range(90)
+    .map((i) => i + 1)
+    .filter((m) => m !== 45);
+  const scoring = new Map<number, Side>();
+  for (const s of sides) {
+    const count = level + (winner === s ? marginGoals : 0);
+    for (let i = 0; i < count; i++) {
+      const [minute] = minutes.splice(Math.floor(rand() * minutes.length), 1);
+      scoring.set(minute, s);
+    }
+  }
   const possession = Math.round(
     clamp(
       50 +
@@ -132,7 +163,8 @@ function football(g: Game): Result {
     points.set(name, (points.get(name) || 0) + v);
   }
   for (let minute = 1; minute <= 90; minute++) {
-    const side: Side = rand() * 100 < possession ? 0 : 1,
+    const goal = scoring.get(minute);
+    const side: Side = goal ?? (rand() * 100 < possession ? 0 : 1),
       opp = other(side);
     const us = grades[side],
       them = grades[opp],
@@ -149,7 +181,8 @@ function football(g: Game): Result {
         big,
       });
     if (minute === 45) record("Half-time. The managers regroup.");
-    if (rand() > clamp(0.255 + edge * 0.009, 0.06, 0.55)) continue;
+    if (goal === undefined && rand() > clamp(0.255 + edge * 0.009, 0.06, 0.55))
+      continue;
     const roles = slots(g.shapes[side]),
       players = teams[side];
     function pick(assist: boolean, except?: Football) {
@@ -190,7 +223,7 @@ function football(g: Game): Result {
       0.21,
       0.7,
     );
-    if (rand() > accuracy) {
+    if (goal === undefined && rand() > accuracy) {
       record(
         shooter.name +
           (rand() < 0.5 ? " curls just wide." : " heads over the crossbar."),
@@ -198,13 +231,7 @@ function football(g: Game): Result {
       continue;
     }
     target[side]++;
-    const conversion = clamp(
-      (chance / accuracy) *
-        (1 + (shooter.shooting - 85) * 0.005 + (88 - them.keeper) * 0.006),
-      0.04,
-      0.94,
-    );
-    if (rand() < conversion) {
+    if (goal !== undefined) {
       goals[side]++;
       const total = (scorers.get(shooter.id) ?? 0) + 1;
       scorers.set(shooter.id, total);
@@ -224,8 +251,7 @@ function football(g: Game): Result {
       events.at(-1)!.save = true;
     }
   }
-  const winner = result(goals[0], goals[1]),
-    best = winner ?? (xg[0] >= xg[1] ? 0 : 1),
+  const best = winner ?? (xg[0] >= xg[1] ? 0 : 1),
     rival = other(best);
   const margin = Math.abs(grades[0].control - grades[1].control);
   const analysis =
@@ -252,6 +278,7 @@ function football(g: Game): Result {
   return {
     events,
     winner,
+    strengths,
     headline:
       winner === null
         ? "Full-time draw"
@@ -281,11 +308,7 @@ function football(g: Game): Result {
         string,
         string,
       ],
-      ["Team strength", ...grades.map((x) => x.strength.toFixed(1))] as [
-        string,
-        string,
-        string,
-      ],
+      ["Team strength", ...strengths],
       ["Natural fits", ...grades.map((x) => String(x.natural))] as [
         string,
         string,
@@ -299,6 +322,7 @@ function cricket(g: Game): Result {
   const rand = random(g.seed ^ 0xaced),
     teams = sides.map((s) => xi(g, s) as Cricket[]);
   const grades = sides.map((s) => cricketGrade(teams[s], g.pitch));
+  const { winner, strengths } = decision(grades);
   const first = g.pitch === "Green Seamer" ? other(g.toss) : g.toss;
   const scores: Pair<string> = ["—", "—"],
     innings: Innings[] = [],
@@ -340,6 +364,18 @@ function cricket(g: Game): Result {
       bowl: field.map((p) => ({ name: p.name, balls: 0, runs: 0, wickets: 0 })),
     };
     const target = innings.length ? innings[0].runs + 1 : Infinity;
+    // A chase can always reach two runs per remaining ball. Keep the first
+    // innings within that reach when a win or tie is required for the chase.
+    const [minimum, maximum] =
+      innings.length === 0
+        ? winner === side
+          ? [1, Infinity]
+          : [0, winner === null ? 240 : 239]
+        : winner === side
+          ? [target, Infinity]
+          : winner === null
+            ? [target - 1, target - 1]
+            : [0, target - 2];
     let striker = 0,
       partner = 1,
       last = -1;
@@ -426,7 +462,19 @@ function cricket(g: Game): Result {
         line.balls++;
         fig.balls++;
         card.balls++;
-        if (rand() < risk) {
+        // Keep each proposed delivery compatible with the decided result.
+        // Never patch totals afterwards: every run must be on the scorecard.
+        const ballsLeft = 120 - card.balls;
+        const required = Math.max(0, minimum - card.runs - 2 * ballsLeft);
+        // Spread a capped chase over the innings instead of hitting the
+        // ceiling early and finishing with a long string of dot balls.
+        const reserved = Number.isFinite(maximum)
+          ? Math.floor((maximum * ballsLeft) / 180)
+          : 0;
+        const room = maximum - reserved - card.runs;
+        const canLoseWicket =
+          required === 0 && (card.wickets < 9 || card.runs >= minimum);
+        if (canLoseWicket && rand() < risk) {
           card.wickets++;
           fig.wickets++;
           if (fig.wickets === 5)
@@ -442,8 +490,8 @@ function cricket(g: Game): Result {
           const v = rand(),
             six = clamp(0.058 + edge * 0.00155, 0.006, 0.21),
             four = clamp(0.126 + edge * 0.002, 0.035, 0.29);
-          const bye = !def.wk && rand() < 0.044;
-          const runs = bye
+          const bye = !def.wk && required <= 1 && room >= 1 && rand() < 0.044;
+          const proposed = bye
             ? 1
             : v < six
               ? 6
@@ -454,6 +502,13 @@ function cricket(g: Game): Result {
                   : v < six + four + 0.47
                     ? 1
                     : 0;
+          // No invented threes or fives when a boundary would exceed the cap.
+          const runs =
+            proposed > room
+              ? room >= 4
+                ? 4
+                : Math.min(room, 2)
+              : Math.max(required, proposed);
           if (bye) card.extras++;
           else {
             line.runs += runs;
@@ -492,7 +547,7 @@ function cricket(g: Game): Result {
           outcomes.join("  ") +
           "  " +
           highlights.join(" ") +
-          (target !== Infinity && active()
+          (target !== Infinity && active() && card.balls < 120
             ? " Need " +
               (target - card.runs) +
               " off " +
@@ -507,8 +562,7 @@ function cricket(g: Game): Result {
   const end = events.at(-1)!.time;
   events.forEach((e) => (e.time /= end));
   const a = innings[0],
-    b = innings[1],
-    winner = a.runs === b.runs ? null : a.runs > b.runs ? first : other(first);
+    b = innings[1];
   const margin =
     winner === first ? a.runs - b.runs + " runs" : 10 - b.wickets + " wickets";
   const best = winner ?? first,
@@ -530,6 +584,7 @@ function cricket(g: Game): Result {
     innings,
     scores,
     winner,
+    strengths,
     headline:
       winner === null
         ? "Match tied"
@@ -583,11 +638,7 @@ function cricket(g: Game): Result {
         string,
         string,
       ],
-      ["Team strength", ...grades.map((x) => x.strength.toFixed(1))] as [
-        string,
-        string,
-        string,
-      ],
+      ["Team strength", ...strengths],
     ],
     notes: [grades[0].notes, grades[1].notes],
   };

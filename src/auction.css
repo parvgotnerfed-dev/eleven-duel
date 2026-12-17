@@ -974,3 +974,79 @@
     display: none;
   }
 }
+.lot-info .stage-name {
+  margin-right: -5px;
+}
+.rival-purse {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 650;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+.rival-purse svg {
+  width: 17px;
+  height: 17px;
+  color: var(--highlight);
+}
+.rival-purse strong {
+  font-size: 17px;
+  font-weight: 850;
+}
+@media (max-width: 1140px) {
+  .lot-info.shared .stage-name {
+    display: none;
+  }
+  .rival-purse {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+  .rival-purse strong {
+    font-size: 15px;
+  }
+}
+@media (max-width: 600px) {
+  .rival-purse {
+    font-size: 12px;
+    gap: 4px;
+    padding: 5px 7px;
+  }
+  .rival-purse svg {
+    display: none;
+  }
+  .lot-info.shared button {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .lot-info.shared button svg {
+    width: 15px;
+  }
+  .lot-info span {
+    gap: 6px;
+  }
+  .lot-info .stage-name {
+    margin-right: 0;
+  }
+}
+@media (max-width: 380px) {
+  .lot-info .stage-name {
+    display: none;
+  }
+  .rival-purse strong {
+    font-size: 13px;
+  }
+  .lot-info.shared i {
+    display: none;
+  }
+  .lot-info.shared .rival-purse {
+    flex-direction: column;
+    font-size: 10px;
+    gap: 0;
+    padding: 2px 8px;
+  }
+}
