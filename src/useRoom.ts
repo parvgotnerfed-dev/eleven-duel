@@ -35,7 +35,8 @@ function setURL(room: string) {
 export function useRoom(loadPeer = () => import("peerjs")) {
   const [link, setLink] = useState<Link>("home"),
     [room, setRoom] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [status, setStatus] = useState("");
   const [game, setGame] = useState<Game | null>(null),
     [now, setNow] = useState(Date.now);
   const current = useRef<Game | null>(null),
@@ -72,6 +73,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     setGame(null);
     setRoom("");
     setError("");
+    setStatus("");
     offset.current = 0;
     pause.current = 0;
     ticket.current = "";
@@ -129,7 +131,9 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     };
     const timeout = window.setTimeout(() => {
       if (live() && !current.current && (isGuest || !peer.current?.open))
-        fail("Connection timed out. Check the code or try another network.");
+        fail(
+          "The two players could not establish a direct connection. Keep the host tab open and retry.",
+        );
     }, 22000);
     try {
       const { default: Peer, util } = await loadPeer();
@@ -152,7 +156,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
           }
         : undefined;
       const p = isGuest
-        ? new Peer(options ?? {})
+        ? new Peer(prefix + "guest-" + crypto.randomUUID(), options)
         : new Peer(prefix + c, options);
       peer.current = p;
       function attach(dc: Wire) {
@@ -246,35 +250,44 @@ export function useRoom(loadPeer = () => import("peerjs")) {
           setLink("lost");
         });
       }
+      const channelName = prefix + c;
+      let token = "";
+      if (isGuest) {
+        setStatus("Connecting to the room service…");
+        const key = channelName;
+        token = sessionStorage.getItem(key) ?? "";
+        if (!token) {
+          token = crypto.randomUUID();
+          sessionStorage.setItem(key, token);
+        }
+        const guestTicket = token;
+        if (typeof window.BroadcastChannel === "function") {
+          window.setTimeout(() => {
+            if (!live() || connection.current?.open || current.current) return;
+            setStatus("Trying a direct connection and nearby tabs…");
+            const id = channelName + "-" + crypto.randomUUID();
+            const tab = new TabChannel(id, guestTicket);
+            candidate.current = tab;
+            attach(tab);
+            const channel = new BroadcastChannel(channelName);
+            channel.postMessage({ id, ticket: guestTicket });
+            channel.close();
+          }, 5000);
+        }
+      }
       p.on("connection", (dc) => {
         if (isGuest) dc.close();
-        else attach(dc);
+        else {
+          if (live() && !current.current)
+            setStatus("Player 2 found. Connecting…");
+          attach(dc);
+        }
       });
       p.on("open", () => {
         if (!live()) return;
         if (current.current || connection.current?.open) return;
-        const channelName = prefix + c;
         if (isGuest) {
-          const key = prefix + c;
-          let token = sessionStorage.getItem(key);
-          if (!token) {
-            token = crypto.randomUUID();
-            sessionStorage.setItem(key, token);
-          }
-          const guestTicket = token;
-          if (typeof window.BroadcastChannel === "function") {
-            window.setTimeout(() => {
-              if (!live() || connection.current?.open || current.current)
-                return;
-              const id = channelName + "-" + crypto.randomUUID();
-              const tab = new TabChannel(id, guestTicket);
-              candidate.current = tab;
-              attach(tab);
-              const channel = new BroadcastChannel(channelName);
-              channel.postMessage({ id, ticket: guestTicket });
-              channel.close();
-            }, 5000);
-          }
+          setStatus("Connecting to the host over WebRTC…");
           attach(
             p.connect(prefix + c, {
               reliable: true,
@@ -356,6 +369,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     room,
     link,
     error,
+    status,
     game,
     now,
     home,

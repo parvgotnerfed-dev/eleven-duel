@@ -275,6 +275,14 @@ function Home({
           {err ? (
             <>
               <p>{r.error}</p>
+              {r.me === 1 && (
+                <button
+                  className="primary wide mt-5"
+                  onClick={() => void r.online(mode, r.room)}
+                >
+                  Retry {r.room}
+                </button>
+              )}
               <button className="secondary wide mt-5" onClick={r.home}>
                 Back to lobby
               </button>
@@ -300,14 +308,15 @@ function Home({
               </button>
               <p className="center gap-2 mt-6">
                 <LoaderCircle size={17} className="animate-spin" />
-                Waiting for Player 2
+                {r.status || "Waiting for Player 2"}
               </p>
-              <p className="mt-2">Keep this tab open during the game.</p>
+              <p className="mt-2">Keep this tab open until the match ends.</p>
             </div>
           ) : (
-            <div className="center gap-3 py-6">
+            <div className="center gap-3 py-6 flex-wrap">
               <LoaderCircle className="animate-spin" />
               {r.link === "hosting" ? "Creating room" : "Joining " + r.room}
+              {r.status && <p className="w-full text-center">{r.status}</p>}
             </div>
           )}
         </Modal>
@@ -903,4 +912,6 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(<App />);
 if (!standalone && import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .catch(() => {});

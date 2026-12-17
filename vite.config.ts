@@ -23,9 +23,22 @@ export default defineConfig({
         writeFileSync(
           "dist/sw.js",
           `const assets=${JSON.stringify(files)},prefix='eleven-'+self.registration.scope+'-',key=prefix+'${hash.digest("hex").slice(0, 16)}';
-self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(assets)).then(()=>self.skipWaiting()));
+self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(assets.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting()));
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==key).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
-self.onfetch=e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope)) e.respondWith(caches.open(key).then(async c=>await c.match(e.request.mode==='navigate'?'./index.html':e.request)||fetch(e.request)))}
+self.onfetch=e=>{
+  const req=e.request;
+  if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)) return;
+  e.respondWith(caches.open(key).then(async c=>{
+    if(req.mode==='navigate'){
+      try{
+        const res=await fetch(req,{cache:'no-cache'});
+        if(res.ok)return res;
+      }catch{}
+      return await c.match('./index.html')||Response.error();
+    }
+    return await c.match(req)||fetch(req);
+  }));
+}
 `,
         );
       },
