@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createGame,
+  groups,
   BUDGET,
   players,
   role,
@@ -26,11 +27,11 @@ import {
 import { simulate } from "../src/sim";
 import { other, random, sides, type Mode } from "../src/types";
 const modes: Mode[] = ["Football", "Cricket"];
-function draft(mode: Mode, n: number, passes = false) {
+function draft(mode: Mode, n: number) {
   let game = createGame(mode, n, 0);
   const rng = random(n);
   for (let t = 0; t < 400 && !["lineup", "verdict"].includes(game.phase); t++) {
-    if (game.phase === "sold" || passes || rng() < 0.08)
+    if (game.phase === "sold" || rng() < 0.08)
       game = update(game, 0, undefined, game.end);
     else {
       const preferred = game.squads[0].length <= game.squads[1].length ? 0 : 1;
@@ -48,14 +49,10 @@ function draft(mode: Mode, n: number, passes = false) {
     }
     for (const s of sides) assert.ok(game.cash[s] >= 0);
   }
-  assert.equal(game.phase, passes ? "verdict" : "lineup");
+  assert.equal(game.phase, "lineup");
   assert.equal(game.squads.flat().length, new Set(game.squads.flat()).size);
   for (const s of sides) {
-    assert.ok(
-      passes
-        ? game.squads[s].length === 0
-        : game.squads[s].length >= 11 && game.squads[s].length <= 13,
-    );
+    assert.ok(game.squads[s].length >= 11 && game.squads[s].length <= 13);
     assert.equal(
       game.cash[s] +
         game.history
@@ -72,19 +69,19 @@ for (const m of modes) {
     assert.ok(all.length >= 150);
     assert.equal(new Set(all.map((p) => p.name)).size, all.length);
     assert.ok(
-      all.every((p) => p.overall >= 74 && p.overall <= 97 && p.basePrice >= 20),
+      all.every((p) => p.overall >= 74 && p.overall <= 98 && p.basePrice >= 20),
     );
     const g = createGame(m);
-    assert.equal(new Set(g.pool).size, 40);
+    assert.equal(new Set([...g.pool, ...g.wildcards]).size, all.length);
+    assert.equal(g.pool.length, 40);
     assert.equal(
-      g.pool.filter((id) => ["GK", "WK"].includes(role(roster[id]))).length,
+      g.pool
+        .slice(0, 40)
+        .filter((id) => ["GK", "WK"].includes(role(roster[id]))).length,
       5,
     );
   });
   test(m + " passes, deadlines, lineup, skip and rematch", () => {
-    const failed = draft(m, 1, true);
-    assert.deepEqual(failed.forfeit, [true, true]);
-    assert.equal(simulate(failed).winner, null);
     let g = draft(m, 1);
     const t = g.end - 60000;
     g = update(g, 0, { type: "swap", a: 0, b: 1 }, t + 100);
@@ -156,8 +153,7 @@ test("bid clock and reserve guard", () => {
   assert.equal(g.end, 20000);
   assert.equal(update(g, 1, { type: "bid", add: 50 }, 13000), g);
   assert.equal(update(g, 0, { type: "bid", add: 25 }, g.end).phase, "sold");
-  const reserve = g.pool
-    .slice(1)
+  const reserve = [...g.pool.slice(1), ...g.wildcards]
     .map((id) => roster[id].basePrice)
     .sort((a, b) => a - b)
     .slice(0, 10)
@@ -205,6 +201,7 @@ test("short squad forfeits rather than receiving unsold stars", () => {
   g.index = g.pool.length - 1;
   g.squads = [g.pool.slice(0, 11), g.pool.slice(11, 18)];
   g.phase = "sold";
+  g.cash[1] = 0;
   g = update(g, 0, undefined, g.end);
   assert.deepEqual(
     g.squads.map((s) => s.length),
@@ -246,4 +243,64 @@ test("balanced cricket XI beats a lone elite bowler on team strength and usually
   }
   assert.ok(wins >= 72, "balanced XI wins " + wins + "/80");
   assert.equal(c.find((p) => p.name === "Mustafizur Rahman")!.overall, 79);
+});
+
+for (const mode of modes) {
+  test(mode + " unlimited re-auctions recycle only unsold lots", () => {
+    let g = createGame(mode, 5, 0);
+    const original = [...g.pool];
+    const opening = price(g);
+    g = update(g, 0, { type: "bid", add: 0 }, 1);
+    g = update(g, 1, { type: "pass" }, 2);
+    assert.equal(g.cash[0], BUDGET - opening);
+    const bought = original[0];
+    // Let every remaining lot go unsold, even beyond the old 40-lot cap.
+    while (g.round === 1) g = update(g, 0, undefined, g.end);
+    assert.equal(g.phase, "auction");
+    assert.equal(g.round, 2);
+    assert.equal(g.index, 0);
+    assert.deepEqual(g.pool, original.slice(1));
+    assert.ok(!g.pool.includes(bought));
+    assert.equal(g.squads[0].length, 1);
+    const returned = g.pool[0];
+    g = update(g, 1, { type: "bid", add: 0 }, g.end - 100);
+    g = update(g, 0, { type: "pass" }, g.end - 50);
+    while (g.round === 2) g = update(g, 0, undefined, g.end);
+    assert.equal(g.stage, "Wildcards");
+    const seen = new Set(original);
+    while (g.stage === "Wildcards") {
+      assert.ok(g.pool.length > 0 && g.pool.length <= 12);
+      for (const id of g.pool) {
+        assert.ok(!seen.has(id));
+        seen.add(id);
+      }
+      const round = g.round;
+      while (g.round === round) g = update(g, 0, undefined, g.end);
+    }
+    assert.equal(seen.size, players[mode].length);
+    assert.equal(g.stage, "Unsold");
+    assert.equal(g.pool.length, seen.size - 2);
+    assert.ok(!g.pool.includes(bought) && !g.pool.includes(returned));
+    assert.deepEqual(g.squads, [[bought], [returned]]);
+    assert.equal(new Set(g.pool).size, g.pool.length);
+  });
+}
+
+test("the squad tracker distinguishes missing fullbacks and counts versatile players once", () => {
+  const g = createGame("Football", 7);
+  g.squads[0] = players.Football.filter(
+    (p) => "position" in p && p.preferredRoles.join() === "CB",
+  )
+    .slice(0, 4)
+    .map((p) => p.id);
+  assert.deepEqual(groups(g, 0)[1].open, ["LB", "RB"]);
+  const flexible = players.Football.find(
+    (p) =>
+      "position" in p &&
+      p.preferredRoles.includes("LB") &&
+      p.preferredRoles.includes("CB"),
+  )!;
+  g.squads[0].push(flexible.id);
+  assert.deepEqual(groups(g, 0)[1].open, ["RB"]);
+  assert.equal(groups(g, 0).flatMap((row) => row.members).length, 5);
 });

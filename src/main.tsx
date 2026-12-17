@@ -32,6 +32,7 @@ import {
   BUDGET,
   RAISES,
   difficulties,
+  groups,
   manager,
   type Difficulty,
   eligible,
@@ -399,6 +400,85 @@ function Attributes({ p }: { p: Star }) {
     </div>
   );
 }
+function SquadBoard({ g, side }: { g: Game; side: Side }) {
+  const list = squad(g, side);
+  const avg = list.length
+    ? (list.reduce((n, p) => n + p.overall, 0) / list.length).toFixed(1)
+    : "—";
+  const names: Record<string, string> = {
+    GK: "Goalkeeper",
+    DEF: "Defenders",
+    MID: "Midfielders",
+    FWD: "Forwards",
+    WK: "Wicketkeeper",
+    BAT: "Batters",
+    AR: "All-rounders",
+    BOWL: "Bowlers",
+  };
+  const roles = groups(g, side);
+  const holes = roles.flatMap((x) => x.open);
+  const bowlers = list.filter(
+    (p) => "bowlingType" in p && p.bowlingType !== "None",
+  ).length;
+  return (
+    <div className={"board side" + side}>
+      <div className="board-summary">
+        {[
+          ["Bought", list.length],
+          ["Avg rating", avg],
+          ["Left", money(g.mode, g.cash[side])],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <small>{k}</small>
+            <b>{v}</b>
+          </div>
+        ))}
+      </div>
+      <p>
+        {g.mode === "Football" ? "4-3-3 natural fits" : "Suggested XI"} ·{" "}
+        {holes.length ? "Missing " + holes.join(" · ") : "All roles covered"}
+      </p>
+      {g.mode === "Cricket" && (
+        <p>Bowling options · {bowlers} / 5 recommended</p>
+      )}
+      {roles.map(({ label, target, members, open }) => (
+        <section key={label}>
+          <div className="row">
+            <b>{names[label]}</b>
+            <small className={!open.length ? "complete" : ""}>
+              {target - open.length}/{target} {!open.length ? "✓" : "filled"}
+            </small>
+          </div>
+          {members.map((p) => (
+            <div className="signed" key={p.id}>
+              <b>{p.overall}</b>
+              <div>
+                {p.name}
+                <small>
+                  {"position" in p ? p.preferredRoles.join(" / ") : p.specialty}
+                </small>
+              </div>
+              <span>
+                {money(
+                  g.mode,
+                  g.history.find((x) => x.id === p.id && x.owner === side)!
+                    .price,
+                )}
+              </span>
+            </div>
+          ))}
+          {open.length > 0 && (
+            <div className="vacancies">
+              {open.map((position, i) => (
+                <span key={i}>+ {position}</span>
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
 function Auction({ g, r }: LiveProps) {
   const [show, setShow] = useState<Side | "history" | null>(null);
   const p = roster[g.pool[g.index]],
@@ -418,7 +498,7 @@ function Auction({ g, r }: LiveProps) {
       <div className="row sub">
         <span className="eyebrow">
           <Gavel size={18} />
-          Auction · {g.index + 1} / {g.pool.length}
+          {g.stage} · {g.index + 1} / {g.pool.length}
         </span>
         <button className="soft" onClick={() => setShow("history")}>
           <History size={16} />
@@ -436,15 +516,26 @@ function Auction({ g, r }: LiveProps) {
           >
             <span>
               <i />
-              {manager(g, s)}
-              {!g.ai && !r.isLocal && r.me === s ? " · You" : ""}
+              {!r.isLocal && r.me === s ? "Your team" : manager(g, s)}
             </span>
             <strong>{fmt(g.cash[s])}</strong>
             <p>
-              <Users size={14} /> {g.squads[s].length}/11
-              {g.squads[s].length > 11 ? " incl. subs" : ""}
+              <Users size={14} /> {Math.min(11, g.squads[s].length)}/11
+              {g.squads[s].length > 11
+                ? " + " + (g.squads[s].length - 11) + " subs"
+                : ""}
               <ChevronRight size={15} />
             </p>
+            <div className="role-strip">
+              {groups(g, s).map(({ label, open, target }) => (
+                <div key={label} className={!open.length ? "covered" : ""}>
+                  <small>{label}</small>
+                  <b>
+                    {target - open.length}/{target}
+                  </b>
+                </div>
+              ))}
+            </div>
           </button>
         ))}
       </div>
@@ -577,35 +668,44 @@ function Auction({ g, r }: LiveProps) {
       </div>
       <p className="hint">
         Bid limits account for the cheapest remaining starters. Next up ·{" "}
-        {g.pool[g.index + 1] ? roster[g.pool[g.index + 1]].name : "Final lot"}
+        {g.pool[g.index + 1]
+          ? roster[g.pool[g.index + 1]].name
+          : g.round === 1
+            ? "Unsold players"
+            : g.wildcards.length
+              ? "Fresh wildcards"
+              : "Unsold players"}
       </p>
       {show !== null && (
         <Modal
           title={
             show === "history"
               ? "Auction history"
-              : g.ai && show === 0
-                ? "Your squad"
+              : !r.isLocal && show === r.me
+                ? "Your team"
                 : manager(g, show) + " squad"
           }
           close={() => setShow(null)}
         >
-          {!g.history.length && <p>No lots closed yet.</p>}
-          {[...g.history]
-            .reverse()
-            .filter((x) => show === "history" || x.owner === show)
-            .map((x) => (
-              <div className="row list" key={x.id}>
-                <span>
-                  {role(roster[x.id])} · {roster[x.id].name}
-                </span>
-                <b>
-                  {x.owner === null
-                    ? "Unsold"
-                    : "P" + (x.owner + 1) + " · " + fmt(x.price)}
-                </b>
-              </div>
-            ))}
+          {show !== "history" ? (
+            <SquadBoard g={g} side={show} />
+          ) : (
+            <>
+              {!g.history.length && <p>No lots closed yet.</p>}
+              {[...g.history].reverse().map((x, i) => (
+                <div key={i} className="row list">
+                  <span>
+                    {role(roster[x.id])} · {roster[x.id].name}
+                  </span>
+                  <b>
+                    {x.owner === null
+                      ? "Unsold"
+                      : manager(g, x.owner) + " · " + fmt(x.price)}
+                  </b>
+                </div>
+              ))}
+            </>
+          )}
         </Modal>
       )}
     </main>
@@ -887,7 +987,7 @@ function App() {
                 ],
                 [
                   "03 · Build your XI",
-                  "Bid limits reserve only the cheapest remaining opening prices for the starters you still need. Buy at least 11 players; short squads forfeit after 40 lots.",
+                  "Bid limits reserve only the cheapest remaining opening prices for the starters you still need. Buy at least 11 players. After 40 lots, unsold players return once. Fresh wildcards then arrive in batches of up to 12. Only unsold players return after the database runs out. Short squads forfeit only if they can no longer afford to finish.",
                 ],
                 [
                   "04 · Set tactics",

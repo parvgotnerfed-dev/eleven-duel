@@ -74,7 +74,12 @@ export function aiMove(g: Game): Action | null {
   const mine = squad(g, 1);
   const missing = Math.max(0, 11 - mine.length);
   const remaining = g.pool.length - g.index;
-  const rng = random((g.seed ^ Math.imul(g.index + 1, 0x9e3779b9)) >>> 0);
+  const rng = random(
+    (g.seed ^
+      Math.imul(g.index + 1, 0x9e3779b9) ^
+      Math.imul(g.round - 1, 0x85ebca6b)) >>>
+      0,
+  );
   const roll = rng();
   const count = mine.filter((q) => role(q) === role(p)).length;
   const desired: Record<string, number> =
@@ -86,7 +91,7 @@ export function aiMove(g: Game): Action | null {
   const scarce = g.pool
     .slice(g.index + 1)
     .filter((id) => role(roster[id]) === role(p)).length;
-  const urgent = missing > 0 && remaining <= missing * 2 + 2;
+  const urgent = missing > 0 && (g.round > 1 || remaining <= missing * 2 + 2);
   const essential = keeper && count === 0;
   const pacing = g.cash[1] / Math.max(1, missing);
   let rating = p.overall;
@@ -122,7 +127,7 @@ export function aiMove(g: Game): Action | null {
     !essential &&
     remaining > missing * 2.35 &&
     scarce > desired[role(p)] - count &&
-    p.overall < 90
+    p.overall < (g.mode === "Cricket" ? 92 : 90)
   )
     return { type: "pass" };
   if (

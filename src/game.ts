@@ -2,6 +2,8 @@ import { footballPlayers } from "./data/footballPlayers";
 import { cricketPlayers } from "./data/cricketPlayers";
 import {
   arrange,
+  slots,
+  zone,
   formations,
   pitches,
   type Shape,
@@ -51,6 +53,9 @@ export interface Game {
   end: number;
   revision: number;
   pool: string[];
+  round: number;
+  wildcards: string[];
+  stage: "Auction" | "Unsold" | "Wildcards";
   index: number;
   bid: number;
   leader: Side | null;
@@ -83,7 +88,7 @@ export function createGame(
     mode === "Football"
       ? { GK: 5, DEF: 13, MID: 11, FWD: 11 }
       : { WK: 5, BAT: 12, AR: 10, BOWL: 13 };
-  const pool = shuffle(
+  const featuredPool = shuffle(
     Object.entries(quotas).flatMap(([pos, n]) => {
       const candidates = players[mode].filter((p) => role(p) === pos);
       // Marquee names dominate each auction, while value picks keep budgets strategic.
@@ -97,6 +102,12 @@ export function createGame(
       return [...featured, ...rest].slice(0, n);
     }),
   ).map((p) => p.id);
+  const featuredIds = new Set(featuredPool);
+  const wildcards = [
+    ...shuffle(players[mode].filter((p) => !featuredIds.has(p.id))).map(
+      (p) => p.id,
+    ),
+  ];
   return {
     mode,
     ...(ai ? { ai } : {}),
@@ -104,7 +115,10 @@ export function createGame(
     phase: "auction",
     end: now + 15000,
     revision: 0,
-    pool,
+    pool: featuredPool,
+    wildcards,
+    round: 1,
+    stage: "Auction",
     index: 0,
     bid: 0,
     leader: null,
@@ -123,14 +137,130 @@ export const manager = (g: Game, s: Side) =>
 export const squad = (g: Game, s: Side) => g.squads[s].map((id) => roster[id]);
 export const xi = (g: Game, s: Side) => squad(g, s).slice(0, 11);
 export const price = (g: Game) => g.bid || roster[g.pool[g.index]].basePrice;
-export function limit(g: Game, s: Side) {
-  const needed = Math.max(0, 10 - g.squads[s].length);
-  const cheapest = g.pool
-    .slice(g.index + 1)
+// Unsold lots remain available in later rounds. Sold players are never available again.
+export function unsold(g: Game) {
+  const bought = new Set(g.squads.flat());
+  return g.pool.filter((id) => !bought.has(id));
+}
+export function available(g: Game) {
+  const bought = new Set(g.squads.flat());
+  return players[g.mode].filter((p) => !bought.has(p.id)).map((p) => p.id);
+}
+
+export const targets: Record<string, number> = {
+  GK: 1,
+  DEF: 4,
+  MID: 3,
+  FWD: 3,
+  WK: 1,
+  BAT: 4,
+  AR: 2,
+  BOWL: 4,
+};
+export function groups(g: Game, s: Side) {
+  const team = squad(g, s);
+  if (g.mode === "Cricket")
+    return ["WK", "BAT", "AR", "BOWL"].map((label) => {
+      const members = team.filter((p) => role(p) === label);
+      const target = targets[label];
+      return {
+        label,
+        members,
+        target,
+        open: Array<string>(Math.max(0, target - members.length)).fill(label),
+      };
+    });
+  // Maximum matching lets a versatile player switch seats, but never cover two.
+  const seats = slots(g.shapes[s]);
+  const assigned = Array<Football | undefined>(seats.length).fill(undefined);
+  function place(p: Football, seen: Set<number>): boolean {
+    for (const r of p.preferredRoles) {
+      for (let i = 0; i < seats.length; i++) {
+        if (seats[i] !== r || seen.has(i)) continue;
+        seen.add(i);
+        const prior = assigned[i];
+        if (!prior || place(prior, seen)) {
+          assigned[i] = p;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  for (const p of (team as Football[]).sort((a, b) => b.overall - a.overall))
+    place(p, new Set());
+  return ["GK", "DEF", "MID", "FWD"].map((label) => {
+    const open = seats.filter((r, i) => zone(r) === label && !assigned[i]);
+    const members = team.filter((p) => {
+      const i = assigned.indexOf(p as Football);
+      return (i < 0 ? role(p) : zone(seats[i])) === label;
+    });
+    return {
+      label,
+      members,
+      target: seats.filter((r) => zone(r) === label).length,
+      open,
+    };
+  });
+}
+function refill(g: Game) {
+  g.stage = "Unsold";
+  if (g.round === 1) {
+    g.pool = unsold(g);
+  } else if (g.wildcards.length) {
+    g.stage = "Wildcards";
+    // Lead each fresh batch with affordable options for missing roles.
+    const needs = sides.flatMap((s) =>
+      g.squads[s].length < 11
+        ? groups(g, s)
+            .filter((r) => r.open.length > 0)
+            .map((r) => ({ s, label: r.label }))
+        : [],
+    );
+    const picks: string[] = [];
+    for (const { s, label } of needs) {
+      const i = g.wildcards.findIndex(
+        (id) => role(roster[id]) === label && roster[id].basePrice <= g.cash[s],
+      );
+      if (i >= 0) picks.push(...g.wildcards.splice(i, 1));
+    }
+    g.pool = [...picks, ...g.wildcards.splice(0, 12 - picks.length)];
+  } else {
+    // Once all new names have appeared, only unsold names may return.
+    const bought = new Set(g.squads.flat());
+    g.pool = [
+      ...new Set(g.history.map((x) => x.id).filter((id) => !bought.has(id))),
+    ];
+    // Bound snapshots across successive passes, retaining each player's latest result.
+    const seen = new Set<string>();
+    g.history = g.history
+      .reverse()
+      .filter((x) => !seen.has(x.id) && seen.add(x.id))
+      .reverse();
+  }
+  g.index = 0;
+  g.round++;
+}
+function minCost(ids: string[], count: number) {
+  if (count === 0) return 0;
+  if (ids.length < count) return Infinity;
+  return ids
     .map((id) => roster[id].basePrice)
     .sort((a, b) => a - b)
-    .slice(0, needed);
-  const reserve = cheapest.reduce((sum, p) => sum + p, 0);
+    .slice(0, count)
+    .reduce((sum, p) => sum + p, 0);
+}
+function canComplete(g: Game, s: Side) {
+  return (
+    g.cash[s] >= minCost(available(g), Math.max(0, 11 - g.squads[s].length))
+  );
+}
+export function limit(g: Game, s: Side) {
+  const needed = Math.max(0, 10 - g.squads[s].length);
+  const reserve = minCost(
+    available(g).filter((id) => id !== g.pool[g.index]),
+    needed,
+  );
   return Math.max(0, g.cash[s] - reserve);
 }
 export function eligible(g: Game, s: Side) {
@@ -158,16 +288,18 @@ function next(g: Game, now: number) {
   g.folded = [false, false];
   g.bid = 0;
   g.leader = null;
-  if (g.index === g.pool.length && g.squads.some((a) => a.length < 11)) {
-    endForfeit(g, [g.squads[0].length < 11, g.squads[1].length < 11]);
-    return;
-  }
   if (g.squads.every((a) => a.length >= 11)) {
     g.phase = "lineup";
     g.end = now + 60000;
     sides.forEach((s) => auto(g, s));
     return;
   }
+  // Continue as long as a short manager can still afford a complete XI.
+  if (!sides.some((s) => g.squads[s].length < 11 && canComplete(g, s))) {
+    endForfeit(g, [g.squads[0].length < 11, g.squads[1].length < 11]);
+    return;
+  }
+  if (g.index === g.pool.length) refill(g);
   g.phase = "auction";
   g.end = now + 15000;
   if (!sides.some((s) => eligible(g, s))) settle(g, now);

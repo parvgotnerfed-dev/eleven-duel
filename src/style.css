@@ -1009,3 +1009,126 @@ th {
   border-color: var(--accent);
   background: var(--tint);
 }
+.role-strip {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  margin-top: 8px;
+}
+.role-strip div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff06;
+  border-radius: 7px;
+  padding: 7px 0;
+  box-shadow: inset 0 -2px #ffffff18;
+}
+.role-strip small,
+.board small {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+.role-strip b {
+  font: 650 12px var(--mono);
+}
+.role-strip .covered {
+  background: color-mix(in srgb, var(--side) 9%, transparent);
+  box-shadow: inset 0 -2px var(--side);
+}
+.covered b,
+.board .complete,
+.signed > b {
+  color: var(--side);
+}
+dialog:has(.board) {
+  width: min(490px, 94vw);
+}
+.board-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  padding: 14px 0;
+  background: #ffffff06;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.board-summary b,
+.signed small {
+  display: block;
+  margin-top: 4px;
+}
+.board-summary b {
+  font: 700 clamp(14px, 4vw, 19px) var(--mono);
+}
+.board-summary div + div {
+  border-left: 1px solid #ffffff16;
+}
+.board section {
+  padding: 15px 0;
+  border-bottom: 1px solid #ffffff14;
+}
+.board .row {
+  margin-bottom: 9px;
+  font-size: 14px;
+}
+.signed {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.signed > b {
+  background: color-mix(in srgb, var(--side) 10%, transparent);
+  padding: 7px 0;
+  border-radius: 7px;
+  text-align: center;
+}
+.signed span {
+  font: 500 12px var(--mono);
+  color: var(--dim);
+}
+.vacancies {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+.vacancies span {
+  flex: 1;
+  border: 1px dashed #ffffff30;
+  border-radius: 7px;
+  padding: 8px 0;
+  text-align: center;
+  font: 500 11px var(--mono);
+  color: #adadb9;
+}
+@media (max-width: 760px) {
+  .role-strip div {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .role-strip {
+    gap: 3px;
+  }
+  .role-strip small {
+    font-size: 9px;
+  }
+  .role-strip b {
+    font-size: 11px;
+  }
+  .wallet {
+    padding: 12px 9px;
+  }
+  .board-summary small {
+    font-size: 9px;
+  }
+  dialog:has(.board) > section {
+    padding: 16px;
+  }
+}

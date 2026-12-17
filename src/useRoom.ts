@@ -18,7 +18,7 @@ const code = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
-const prefix = "eleven-duel-v3-";
+const prefix = "eleven-duel-v5-";
 type Link =
   | "home"
   | "local"
@@ -32,7 +32,14 @@ type Link =
   | "error";
 type Packet =
   | { kind: "state"; game: Game; time: number }
-  | { kind: "move"; seed: number; phase: string; index: number; action: Action }
+  | {
+      kind: "move";
+      seed: number;
+      phase: string;
+      index: number;
+      round: number;
+      action: Action;
+    }
   | { kind: "busy" };
 function setURL(room: string) {
   const u = new URL(location.href);
@@ -115,6 +122,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
           seed: g.seed,
           phase: g.phase,
           index: g.index,
+          round: g.round,
           action,
         });
       return;
@@ -246,6 +254,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
               packet.seed === g.seed &&
               packet.phase === g.phase &&
               packet.index === g.index &&
+              packet.round === g.round &&
               packet.action
             )
               commit(update(g, 1, packet.action));
