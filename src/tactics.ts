@@ -1,4 +1,10 @@
-import { average, type Cricket, type Football, type Star } from "./types";
+import {
+  average,
+  clamp,
+  type Cricket,
+  type Football,
+  type Star,
+} from "./types";
 export const formations = {
   "4-3-3": "GK LB CB CB RB CDM CM CM LW ST RW",
   "4-2-3-1": "GK LB CB CB RB CDM CDM LW CAM RW ST",
@@ -11,25 +17,45 @@ export const zone = (r: string) =>
   r === "GK" ? "GK" : r.endsWith("B") ? "DEF" : r.endsWith("M") ? "MID" : "FWD";
 export function fit(p: Football, r: string) {
   if (p.preferredRoles.includes(r)) return 1;
-  if (p.position === "GK" || r === "GK") return 0.35;
+  if (p.position === "GK" || r === "GK") return 0.2;
   if (
     (r === "LM" && p.preferredRoles.includes("LW")) ||
     (r === "RM" && p.preferredRoles.includes("RW"))
   )
-    return 0.97;
-  if (p.position === zone(r)) return 0.92;
-  return p.position === "MID" || zone(r) === "MID" ? 0.82 : 0.7;
+    return 0.93;
+  if (p.position === zone(r)) return 0.84;
+  return p.position === "MID" || zone(r) === "MID" ? 0.65 : 0.5;
 }
 // Maximum-weight assignment across all starters and substitutes, memoized by occupied seats.
 export function arrange(players: Star[], shape: Shape): Star[] {
-  if ("role" in players[0])
-    return [...(players as Cricket[])].sort((a, b) => {
-      const value = (x: Cricket) =>
-        x.battingAvg * 2 +
-        x.strikeRate * 0.2 +
-        (x.specialty === "Opener" ? 60 : x.specialty === "Finisher" ? -25 : 0);
-      return value(b) - value(a);
-    });
+  if ("role" in players[0]) {
+    const pool = players as Cricket[];
+    const order = (list: Cricket[]) =>
+      [...list].sort((a, b) => {
+        const value = (x: Cricket) =>
+          battingSkill(x) +
+          (x.specialty === "Opener" ? 12 : x.specialty === "Finisher" ? -8 : 0);
+        return value(b) - value(a);
+      });
+    let best: Cricket[] = [],
+      score = -Infinity;
+    function choose(i: number, picked: Cricket[]) {
+      if (picked.length === 11) {
+        const lineup = order(picked);
+        const value = cricketGrade(lineup, "Batting Paradise").strength;
+        if (value > score) {
+          score = value;
+          best = lineup;
+        }
+        return;
+      }
+      if (pool.length - i < 11 - picked.length) return;
+      choose(i + 1, [...picked, pool[i]]);
+      choose(i + 1, picked);
+    }
+    choose(0, []);
+    return [...best, ...pool.filter((p) => !best.includes(p))];
+  }
   const roles = slots(shape),
     pool = players as Football[],
     memo = new Map<number, { score: number; pick: number }>();
@@ -73,7 +99,7 @@ export function footballGrade(xi: Football[], shape: Shape) {
     }),
   );
   const styles = new Set(xi.map((p) => p.playstyle));
-  const link = Math.min(6, links * 0.7);
+  const link = Math.min(3, links * 0.35);
   const press = fw.some((p) => p.workRate === "High");
   const balance =
     mid.some((p) => p.workRate === "High") && mid.some((p) => p.passing >= 85);
@@ -91,15 +117,15 @@ export function footballGrade(xi: Football[], shape: Shape) {
       (p) => 0.55 * p.shooting + 0.25 * p.pace + 0.2 * p.dribbling,
     ) +
     link +
-    (combo ? 4 : 0);
+    (combo ? 2 : 0);
   const control =
     metric(
       "MID",
       (p) => 0.55 * p.passing + 0.25 * p.dribbling + 0.2 * p.defending,
     ) +
     link +
-    (balance ? 4 : -4) +
-    (press ? 1 : -4);
+    (balance ? 2 : -3) +
+    (press ? 1 : -2);
   const keeper = xi[0].overall * f[0];
   const defense =
     0.72 *
@@ -109,9 +135,16 @@ export function footballGrade(xi: Football[], shape: Shape) {
       ) +
     0.28 * keeper +
     link +
-    (press ? 2 : -3);
+    (press ? 1 : -2);
+  const rating = average(xi.map((p, i) => p.overall * f[i]));
+  const strength =
+    0.65 * rating +
+    0.25 * average([attack, control, defense]) +
+    0.1 * Math.min(attack, control, defense);
   const natural = f.filter((x) => x === 1).length;
   return {
+    rating,
+    strength,
     attack,
     control,
     defense,
@@ -119,6 +152,14 @@ export function footballGrade(xi: Football[], shape: Shape) {
     links,
     natural,
     notes: [
+      "Position-adjusted XI: " +
+        rating.toFixed(1) +
+        " · Attack " +
+        attack.toFixed(1) +
+        " · Midfield " +
+        control.toFixed(1) +
+        " · Defense " +
+        defense.toFixed(1),
       natural + " natural fits · " + links + " club or nation links",
       xi[0].position !== "GK"
         ? "Emergency keeper weakens shot stopping."
@@ -138,6 +179,20 @@ export const pitches = [
   "Dusty Turner",
 ] as const;
 export type Pitch = (typeof pitches)[number];
+export const battingSkill = (p: Cricket) =>
+  clamp(
+    0.42 * p.overall + 0.58 * (p.battingAvg * 1.15 + p.strikeRate * 0.29),
+    25,
+    99,
+  );
+export const bowlingSkill = (p: Cricket) =>
+  p.bowlingType === "None"
+    ? 35
+    : clamp(
+        0.55 * p.overall + 0.45 * (p.wicketThreat + (8 - p.bowlingEconomy) * 5),
+        35,
+        99,
+      );
 export function cricketGrade(xi: Cricket[], pitch: Pitch) {
   const wk = xi.some((p) => p.role === "WK"),
     bowlers = xi.filter((p) => p.bowlingType !== "None");
@@ -148,13 +203,51 @@ export function cricketGrade(xi: Cricket[], pitch: Pitch) {
       ? p.bowlingType === "Spin"
       : pitch === "Green Seamer" && p.bowlingType === "Pace",
   ).length;
+  const rating = average(xi.map((p) => p.overall));
+  // Seven batting positions and five full bowling allocations count; holes cannot be hidden by one star.
+  const batting = average(
+    xi
+      .slice(0, 7)
+      .map(
+        (p, i) =>
+          battingSkill(p) -
+          (i < 3 && p.role === "BOWL" ? 15 : 0) +
+          (i < 2 && p.specialty === "Opener"
+            ? 3
+            : i >= 4 && p.specialty === "Finisher"
+              ? 3
+              : 0),
+      ),
+  );
+  const bestBowling = bowlers
+    .map(bowlingSkill)
+    .sort((a, b) => b - a)
+    .slice(0, 5);
+  while (bestBowling.length < 5) bestBowling.push(35);
+  const bowling = average(bestBowling);
+  const strength =
+    0.5 * rating +
+    0.2 * batting +
+    0.2 * bowling +
+    0.1 * Math.min(batting, bowling) -
+    (wk ? 0 : 7);
   return {
+    rating,
+    batting,
+    bowling,
+    strength,
     wk,
     bowlers,
     death,
     mix,
     favoured,
     notes: [
+      "XI average " +
+        rating.toFixed(1) +
+        " · Batting " +
+        batting.toFixed(1) +
+        " · Bowling " +
+        bowling.toFixed(1),
       wk
         ? "Specialist keeper behind the stumps."
         : "No keeper. More byes and fewer catches.",

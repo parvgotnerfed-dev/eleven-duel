@@ -11,7 +11,7 @@ const code = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
-const prefix = "eleven-duel-v1-";
+const prefix = "eleven-duel-v2-";
 type Link =
   | "home"
   | "local"

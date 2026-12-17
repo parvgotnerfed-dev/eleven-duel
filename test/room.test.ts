@@ -96,7 +96,7 @@ test("invite auto-join, mirrored auction, pause, reconnect, lineups, verdict and
   assert.equal(clients[1].link, "guest");
   assert.equal(clients[1].game!.mode, "Cricket");
   same();
-  await act(async () => clients[1].act(1, { type: "bid", add: 2 }));
+  await act(async () => clients[1].act(1, { type: "bid", add: 25 }));
   same();
   assert.equal(clients[0].game!.leader, 1);
   await act(async () => roots[1].unmount());

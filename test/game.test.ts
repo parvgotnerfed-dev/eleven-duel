@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createGame,
+  BUDGET,
+  STARTER_RESERVE,
   players,
   role,
   roster,
@@ -28,35 +30,43 @@ const modes: Mode[] = ["Football", "Cricket"];
 function draft(mode: Mode, n: number, passes = false) {
   let game = createGame(mode, n, 0);
   const rng = random(n);
-  for (let t = 0; t < 400 && game.phase !== "lineup"; t++) {
-    if (game.phase === "sold" || passes || rng() < 0.1)
+  for (let t = 0; t < 400 && !["lineup", "verdict"].includes(game.phase); t++) {
+    if (game.phase === "sold" || passes || rng() < 0.08)
       game = update(game, 0, undefined, game.end);
     else {
-      const side = sides.find((s) => eligible(game, s) && game.leader !== s);
+      const preferred = game.squads[0].length <= game.squads[1].length ? 0 : 1;
+      const side = ([preferred, other(preferred)] as const).find(
+        (s) => eligible(game, s) && game.leader !== s,
+      );
       if (side === undefined) game = update(game, 0, undefined, game.end);
       else
         game = update(
           game,
           side,
-          rng() < 0.24
-            ? { type: "pass" }
-            : { type: "bid", add: game.bid ? (rng() < 0.5 ? 1 : 5) : 0 },
+          game.leader !== null ? { type: "pass" } : { type: "bid", add: 0 },
           game.end - 100,
         );
     }
     for (const s of sides)
-      assert.ok(game.cash[s] >= 2 * Math.max(0, 11 - game.squads[s].length));
+      assert.ok(
+        game.cash[s] >=
+          STARTER_RESERVE * Math.max(0, 11 - game.squads[s].length),
+      );
   }
-  assert.equal(game.phase, "lineup");
+  assert.equal(game.phase, passes ? "verdict" : "lineup");
   assert.equal(game.squads.flat().length, new Set(game.squads.flat()).size);
   for (const s of sides) {
-    assert.ok(game.squads[s].length >= 11 && game.squads[s].length <= 13);
+    assert.ok(
+      passes
+        ? game.squads[s].length === 0
+        : game.squads[s].length >= 11 && game.squads[s].length <= 13,
+    );
     assert.equal(
       game.cash[s] +
         game.history
           .filter((x) => x.owner === s)
           .reduce((a, x) => a + x.price, 0),
-      100,
+      BUDGET,
     );
   }
   return game;
@@ -67,7 +77,7 @@ for (const m of modes) {
     assert.ok(all.length >= 150);
     assert.equal(new Set(all.map((p) => p.name)).size, all.length);
     assert.ok(
-      all.every((p) => p.overall >= 82 && p.overall <= 97 && p.basePrice >= 2),
+      all.every((p) => p.overall >= 74 && p.overall <= 97 && p.basePrice >= 20),
     );
     const g = createGame(m);
     assert.equal(new Set(g.pool).size, 40);
@@ -77,13 +87,18 @@ for (const m of modes) {
     );
   });
   test(m + " passes, deadlines, lineup, skip and rematch", () => {
-    let g = draft(m, 1, true);
-    assert.equal(g.history.filter((h) => h.reserve).length, 22);
+    const failed = draft(m, 1, true);
+    assert.deepEqual(failed.forfeit, [true, true]);
+    assert.equal(simulate(failed).winner, null);
+    let g = draft(m, 1);
     const t = g.end - 60000;
     g = update(g, 0, { type: "swap", a: 0, b: 1 }, t + 100);
     g = update(g, 0, { type: "ready" }, t + 200);
     assert.equal(update(g, 0, { type: "auto" }, t + 300), g);
-    g = update(g, 1, undefined, g.end);
+    const timedOut = update(g, 1, undefined, g.end);
+    assert.equal(timedOut.phase, "verdict");
+    assert.equal(simulate(timedOut).winner, 0);
+    g = update(g, 1, { type: "ready" }, t + 400);
     assert.equal(g.phase, "match");
     g = update(
       update(g, 1, { type: "skip" }, g.end - 10),
@@ -144,29 +159,31 @@ test("bid clock and reserve guard", () => {
   const opening = price(g);
   g = update(g, 1, { type: "bid", add: 0 }, 12000);
   assert.equal(g.end, 20000);
-  assert.equal(update(g, 1, { type: "bid", add: 5 }, 13000), g);
-  assert.equal(update(g, 0, { type: "bid", add: 2 }, g.end).phase, "sold");
-  g.cash[0] = opening + 21;
-  assert.equal(limit(g, 0), opening + 1);
-  assert.equal(update(g, 0, { type: "bid", add: 2 }, 14000), g);
-  g = update(g, 0, { type: "bid", add: 1 }, 14000);
+  assert.equal(update(g, 1, { type: "bid", add: 50 }, 13000), g);
+  assert.equal(update(g, 0, { type: "bid", add: 25 }, g.end).phase, "sold");
+  g.cash[0] = opening + 10 * STARTER_RESERVE + 10;
+  assert.equal(limit(g, 0), opening + 10);
+  assert.equal(update(g, 0, { type: "bid", add: 25 }, 14000), g);
+  g = update(g, 0, { type: "bid", add: 10 }, 14000);
   assert.equal(g.end, 22000);
   g = update(g, 1, { type: "pass" }, 14500);
   assert.equal(g.phase, "sold");
-  assert.equal(g.cash[0], 20);
+  assert.equal(g.cash[0], 10 * STARTER_RESERVE);
 });
 test("formations and missing specialists change evaluations", () => {
-  let g = draft("Football", 22, true);
+  let g = draft("Football", 22);
   for (const shape of Object.keys(formations) as Shape[]) {
     g = update(g, 0, { type: "shape", value: shape }, g.end - 100);
     assert.equal(slots(shape).length, 11);
-    assert.equal(role(xi(g, 0)[0]), "GK");
+    if (g.squads[0].some((id) => role(roster[id]) === "GK"))
+      assert.equal(role(xi(g, 0)[0]), "GK");
   }
   const st = players.Football.find(
     (p) => "position" in p && p.preferredRoles[0] === "ST",
   ) as Football;
-  assert.equal(fit(st, "CB"), 0.7);
+  assert.equal(fit(st, "CB"), 0.5);
   const a = xi(g, 0) as Football[];
+  a[0] = players.Football.find((p) => role(p) === "GK") as Football;
   const b = [st, ...a.slice(1)];
   assert.ok(
     footballGrade(a, g.shapes[0]).defense >
@@ -180,4 +197,52 @@ test("formations and missing specialists change evaluations", () => {
   assert.equal(bad.bowlers.length, 0);
   assert.equal(bad.wk, false);
   assert.equal(bad.death, false);
+});
+
+test("short squad forfeits rather than receiving unsold stars", () => {
+  let g = createGame("Cricket", 77, 0);
+  g.index = g.pool.length - 1;
+  g.squads = [g.pool.slice(0, 11), g.pool.slice(11, 18)];
+  g.phase = "sold";
+  g = update(g, 0, undefined, g.end);
+  assert.deepEqual(
+    g.squads.map((s) => s.length),
+    [11, 7],
+  );
+  assert.equal(g.phase, "verdict");
+  assert.equal(simulate(g).winner, 0);
+});
+
+test("balanced cricket XI beats a lone elite bowler on team strength and usually on the scoreboard", () => {
+  const c = players.Cricket as Cricket[];
+  const take = (role: Cricket["role"], count: number, high: boolean) =>
+    c
+      .filter((p) => p.role === role)
+      .sort((a, b) => (high ? b.overall - a.overall : a.overall - b.overall))
+      .slice(0, count);
+  const strong = [
+    ...take("WK", 1, true),
+    ...take("BAT", 4, true),
+    ...take("AR", 2, true),
+    ...take("BOWL", 4, true),
+  ];
+  const weak = [
+    ...take("WK", 1, false),
+    ...take("BAT", 4, false),
+    ...take("AR", 2, false),
+    ...take("BOWL", 3, false),
+    c.find((p) => p.name === "Jasprit Bumrah")!,
+  ];
+  assert.ok(
+    cricketGrade(strong, "Green Seamer").strength >
+      cricketGrade(weak, "Green Seamer").strength + 10,
+  );
+  let wins = 0;
+  for (let seed = 0; seed < 80; seed++) {
+    const g = createGame("Cricket", seed, 0);
+    g.squads = [strong.map((p) => p.id), weak.map((p) => p.id)];
+    if (simulate(g).winner === 0) wins++;
+  }
+  assert.ok(wins >= 72, "balanced XI wins " + wins + "/80");
+  assert.equal(c.find((p) => p.name === "Mustafizur Rahman")!.overall, 79);
 });

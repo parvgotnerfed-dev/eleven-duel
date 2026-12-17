@@ -188,11 +188,13 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
       {notice && <p>{notice}</p>}
       <section className="panel result">
         <small>
-          {football
-            ? done
-              ? "Full time"
-              : Math.floor(progress * 90) + "′"
-            : g.pitch + " · " + last.label}
+          {g.forfeit
+            ? "Forfeit"
+            : football
+              ? done
+                ? "Full time"
+                : Math.floor(progress * 90) + "′"
+              : g.pitch + " · " + last.label}
         </small>
         <div className="grid grid-cols-2 my-4">
           {sides.map((s) => (
@@ -209,9 +211,11 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
         {done ? (
           <>
             <h2>{result.headline}</h2>
-            <p className="mt-2">
-              Player of the match · <b>{result.star}</b>
-            </p>
+            {!g.forfeit && (
+              <p className="mt-2">
+                Player of the match · <b>{result.star}</b>
+              </p>
+            )}
           </>
         ) : (
           <div className="meter">

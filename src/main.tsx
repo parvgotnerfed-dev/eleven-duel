@@ -28,6 +28,9 @@ import {
 } from "lucide-react";
 import { useRoom, type Room } from "./useRoom";
 import {
+  BUDGET,
+  RAISES,
+  STARTER_RESERVE,
   eligible,
   limit,
   money,
@@ -491,15 +494,14 @@ function Auction({ g, r }: LiveProps) {
               {can ? (
                 <>
                   <div className="flex gap-2">
-                    {([1, 2, 5] as const).map((add) => (
+                    {RAISES.map((add) => (
                       <button
                         key={add}
                         className="secondary grow"
                         disabled={cur + add > limit(g, s)}
                         onClick={() => r.act(s, { type: "bid", add })}
                       >
-                        +{add}
-                        {g.mode === "Football" ? "M" : "Cr"}
+                        +{add}M
                       </button>
                     ))}
                   </div>
@@ -538,7 +540,8 @@ function Auction({ g, r }: LiveProps) {
         })}
       </div>
       <p className="hint">
-        Next up ·{" "}
+        Reserve at least {fmt(STARTER_RESERVE)} per starter still needed after
+        each purchase. Next up ·{" "}
         {g.pool[g.index + 1] ? roster[g.pool[g.index + 1]].name : "Final lot"}
       </p>
       {show !== null && (
@@ -631,22 +634,9 @@ function Lineup({ g, r }: LiveProps) {
       <p>
         {locked
           ? "Lineup locked. Waiting for the other manager."
-          : "Tap two players to swap or drag to reorder."}
+          : "Tap two players to swap or drag to reorder. Lock your XI before the clock runs out or forfeit."}
       </p>
       {football && <p>Amber shows a position penalty.</p>}
-      {g.history.some((h) => h.reserve) && (
-        <details className="mt-2">
-          <summary>Players added at the minimum price</summary>
-          {g.history
-            .filter((h) => h.reserve)
-            .map((h) => (
-              <p key={h.id}>
-                {team(h.owner!)} · {roster[h.id].name} ·{" "}
-                {money(g.mode, h.price)}
-              </p>
-            ))}
-        </details>
-      )}
       <div className="linegrid">
         <div>
           {list.map((p, i) => {
@@ -844,18 +834,18 @@ function App() {
                 [
                   "02 · Win the auction",
                   "Each manager gets " +
-                    money(mode, 100) +
-                    " for 11 starters. Bid the base price or raise by 1, 2 or 5. Each lot lasts 15s, resetting to 8s per bid. Passing is final for that lot.",
+                    money(mode, BUDGET) +
+                    " for 11 starters. Bid the base price or raise by 10M, 25M or 50M. Each lot lasts 15s, resetting to 8s per bid. Passing is final for that lot.",
                 ],
                 [
                   "03 · Build your XI",
-                  "Keep " +
-                    money(mode, 2) +
-                    " per unfilled slot. While your rival catches up, add up to two subs. After 40 lots, short squads get unsold players at the minimum price.",
+                  "Keep at least " +
+                    money(mode, STARTER_RESERVE) +
+                    " for every starter still needed after a bid. Buy at least 11 players; short squads forfeit after 40 lots. Unsold players are never awarded for free.",
                 ],
                 [
                   "04 · Set tactics",
-                  "You share 60s. " +
+                  "You share 60s and both must lock an XI. " +
                     (mode === "Football"
                       ? "Match players to roles, link clubs and nations and field a keeper."
                       : "Pick a keeper, five bowlers and a left-right top order. Save finishers for late overs."),

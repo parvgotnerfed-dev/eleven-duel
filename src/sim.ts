@@ -1,4 +1,12 @@
-import { footballGrade, cricketGrade, fit, slots, zone } from "./tactics";
+import {
+  footballGrade,
+  cricketGrade,
+  battingSkill,
+  bowlingSkill,
+  fit,
+  slots,
+  zone,
+} from "./tactics";
 import { xi, type Game, type Football, type Cricket } from "./game";
 import {
   random,
@@ -50,14 +58,56 @@ export interface Result {
 export const overs = (n: number) =>
   Math.floor(n / 6) + (n % 6 ? "." + (n % 6) : "");
 const result = (a: number, b: number) => (a === b ? null : a > b ? 0 : 1);
-export const simulate = (g: Game) =>
-  g.mode === "Football" ? football(g) : cricket(g);
+export const simulate = (g: Game): Result => {
+  if (g.forfeit || g.squads.some((s) => s.length < 11)) {
+    const failed = g.forfeit ?? g.squads.map((s) => s.length < 11);
+    const winner = failed[0] === failed[1] ? null : failed[0] ? 1 : 0;
+    const headline =
+      winner === null
+        ? "Both managers disqualified"
+        : team(winner) + " wins by forfeit";
+    const report = sides
+      .filter((s) => failed[s])
+      .map(
+        (s) =>
+          team(s) +
+          (g.squads[s].length < 11
+            ? " failed to buy 11 players."
+            : " did not lock their XI in time."),
+      )
+      .join(" ");
+    const scores: Pair<string> = ["—", "—"];
+    return {
+      winner,
+      headline,
+      report,
+      scores,
+      star: "—",
+      notes: [[], []],
+      stats: [
+        [
+          "Players bought",
+          String(g.squads[0].length),
+          String(g.squads[1].length),
+        ],
+      ],
+      events: [{ time: 1, label: "Forfeit", score: scores, text: report }],
+    };
+  }
+  return g.mode === "Football" ? football(g) : cricket(g);
+};
 function football(g: Game): Result {
   const rand = random(g.seed ^ 0xbadcafe),
     teams = sides.map((s) => xi(g, s) as Football[]);
   const grades = sides.map((s) => footballGrade(teams[s], g.shapes[s]));
   const possession = Math.round(
-    clamp(50 + (grades[0].control - grades[1].control) * 0.84, 25, 75),
+    clamp(
+      50 +
+        (grades[0].strength - grades[1].strength) * 0.65 +
+        (grades[0].control - grades[1].control) * 0.25,
+      25,
+      75,
+    ),
   );
   const goals = [0, 0],
     shots = [0, 0],
@@ -82,7 +132,9 @@ function football(g: Game): Result {
       opp = other(side);
     const us = grades[side],
       them = grades[opp],
-      edge = us.attack - them.defense;
+      edge =
+        0.75 * (us.strength - them.strength) +
+        0.25 * (us.attack - them.defense);
     const record = (text: string, big = false) =>
       events.push({
         time: minute / 90,
@@ -93,7 +145,7 @@ function football(g: Game): Result {
         big,
       });
     if (minute === 45) record("Half-time. The managers regroup.");
-    if (rand() > clamp(0.255 + edge * 0.004, 0.1, 0.43)) continue;
+    if (rand() > clamp(0.255 + edge * 0.009, 0.06, 0.55)) continue;
     const roles = slots(g.shapes[side]),
       players = teams[side];
     function pick(assist: boolean, except?: Football) {
@@ -121,8 +173,8 @@ function football(g: Game): Result {
       creator = pick(true, shooter);
     const chance = clamp(
       0.105 +
-        edge * 0.003 +
-        (creator.passing - 80) * 0.0015 +
+        edge * 0.006 +
+        (creator.passing - 80) * 0.0007 +
         (rand() - 0.5) * 0.19,
       0.025,
       0.44,
@@ -144,7 +196,7 @@ function football(g: Game): Result {
     target[side]++;
     const conversion = clamp(
       (chance / accuracy) *
-        (1 + (shooter.shooting - 85) * 0.012 + (88 - them.keeper) * 0.012),
+        (1 + (shooter.shooting - 85) * 0.005 + (88 - them.keeper) * 0.006),
       0.04,
       0.94,
     );
@@ -212,6 +264,16 @@ function football(g: Game): Result {
       ["Shots", String(shots[0]), String(shots[1])],
       ["On target", String(target[0]), String(target[1])],
       ["Saves", String(saves[0]), String(saves[1])],
+      ["XI rating", ...grades.map((x) => x.rating.toFixed(1))] as [
+        string,
+        string,
+        string,
+      ],
+      ["Team strength", ...grades.map((x) => x.strength.toFixed(1))] as [
+        string,
+        string,
+        string,
+      ],
       ["Natural fits", ...grades.map((x) => String(x.natural))] as [
         string,
         string,
@@ -292,8 +354,8 @@ function cricket(g: Game): Result {
           return {
             i,
             v:
-              p.wicketThreat +
-              boost(p) -
+              bowlingSkill(p) +
+              boost(p) * 0.5 -
               card.bowl[i].balls * 0.48 +
               rand() * 5 -
               (!death &&
@@ -306,8 +368,7 @@ function cricket(g: Game): Result {
         .sort((a, b) => b.v - a.v);
       last = order[0].i;
       const bowler = field[last],
-        fig = card.bowl[last],
-        part = bowler.bowlingType === "None";
+        fig = card.bowl[last];
       const outcomes: string[] = [],
         highlights: string[] = [];
       for (let ball = 0; ball < 6 && active(); ball++) {
@@ -315,40 +376,39 @@ function cricket(g: Game): Result {
           line = card.bat[striker];
         const clutch =
           death || target - card.runs < 20 ? (p.clutchRating - 88) * 0.55 : 0;
-        const skill =
-          (part
-            ? 57
-            : bowler.wicketThreat + (7.6 - bowler.bowlingEconomy) * 4) +
-          boost(bowler);
+        const skill = bowlingSkill(bowler) + boost(bowler) * 0.45;
         const rhythm =
-          (power && p.specialty === "Opener" ? 6 : 0) +
-          (death && p.specialty === "Finisher" ? 11 : 0) +
-          (grades[side].mix ? 1 : -3) +
-          clutch;
+          (power && p.specialty === "Opener" ? 4 : 0) +
+          (death && p.specialty === "Finisher" ? 6 : 0) +
+          (grades[side].mix ? 1 : -2) +
+          clutch * 0.35;
         const pressure =
           target !== Infinity &&
           (target - card.runs) / (120 - card.balls) > 1.7;
+        // Team XI strength dominates; individual matchups and phase tactics provide smaller variation.
+        const teamEdge = grades[side].strength - def.strength;
+        const matchup = grades[side].batting - def.bowling;
+        const individual = battingSkill(p) - skill;
         const edge =
-          (p.strikeRate - 139) * 0.31 +
-          (p.battingAvg - 29) * 0.42 +
-          (p.overall - 88) * 0.35 +
+          2.3 * teamEdge +
+          0.6 * matchup +
+          0.3 * individual +
           rhythm +
-          87 -
-          skill +
           (power ? 4 : death ? 10 : 0) +
           (g.pitch === "Batting Paradise" ? 7 : 0) +
-          (death && !def.death ? 6 : 0) +
+          (death && !def.death ? 5 : 0) +
           (pressure ? 5 : 0);
         const risk = clamp(
-          0.052 +
-            (skill - 87) * 0.0013 +
-            (30 - p.battingAvg) * 0.0017 -
-            rhythm * 0.0008 +
+          0.047 -
+            teamEdge * 0.0015 -
+            matchup * 0.00065 -
+            individual * 0.00055 -
+            rhythm * 0.0006 +
             (death ? 0.023 : 0) +
             (pressure ? 0.017 : 0) -
-            (def.wk ? 0 : 0.012),
-          0.014,
-          0.15,
+            (def.wk ? 0 : 0.007),
+          0.008,
+          0.17,
         );
         line.balls++;
         fig.balls++;
@@ -477,6 +537,26 @@ function cricket(g: Game): Result {
         String(c.bat.reduce((n, p) => n + p.fours + p.sixes, 0)),
       ),
       metric("Extras", (c) => String(c.extras)),
+      ["XI average", ...grades.map((x) => x.rating.toFixed(1))] as [
+        string,
+        string,
+        string,
+      ],
+      ["Batting strength", ...grades.map((x) => x.batting.toFixed(1))] as [
+        string,
+        string,
+        string,
+      ],
+      ["Bowling strength", ...grades.map((x) => x.bowling.toFixed(1))] as [
+        string,
+        string,
+        string,
+      ],
+      ["Team strength", ...grades.map((x) => x.strength.toFixed(1))] as [
+        string,
+        string,
+        string,
+      ],
     ],
     notes: [grades[0].notes, grades[1].notes],
   };

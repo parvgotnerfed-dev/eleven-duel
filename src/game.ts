@@ -27,10 +27,13 @@ export const roster: Record<string, Star> = Object.fromEntries(
     .map((p) => [p.id, p]),
 );
 export const role = (p: Star) => ("position" in p ? p.position : p.role);
+export const BUDGET = 1500;
+export const STARTER_RESERVE = 60;
+export const RAISES = [10, 25, 50] as const;
 export const money = (m: Mode, n: number) =>
-  m === "Football" ? "$" + n + "M" : "₹" + n + " Cr";
+  (m === "Football" ? "$" : "₹") + n.toLocaleString("en-US") + "M";
 export type Action =
-  | { type: "bid"; add: 0 | 1 | 2 | 5 }
+  | { type: "bid"; add: 0 | (typeof RAISES)[number] }
   | { type: "pass" | "ready" | "auto" | "skip" | "rematch" }
   | { type: "swap"; a: number; b: number }
   | { type: "shape"; value: Shape };
@@ -38,7 +41,6 @@ export interface Sale {
   id: string;
   owner: Side | null;
   price: number;
-  reserve?: boolean;
 }
 export interface Game {
   mode: Mode;
@@ -58,6 +60,7 @@ export interface Game {
   shapes: Pair<Shape>;
   pitch: Pitch;
   toss: Side;
+  forfeit?: Pair<boolean>;
 }
 export function createGame(
   mode: Mode,
@@ -77,9 +80,18 @@ export function createGame(
       ? { GK: 5, DEF: 13, MID: 11, FWD: 11 }
       : { WK: 5, BAT: 12, AR: 10, BOWL: 13 };
   const pool = shuffle(
-    Object.entries(quotas).flatMap(([pos, n]) =>
-      shuffle(players[mode].filter((p) => role(p) === pos)).slice(0, n),
-    ),
+    Object.entries(quotas).flatMap(([pos, n]) => {
+      const candidates = players[mode].filter((p) => role(p) === pos);
+      // Marquee names dominate each auction, while value picks keep budgets strategic.
+      const featured = shuffle(candidates.filter((p) => p.overall >= 90)).slice(
+        0,
+        Math.ceil(n * 0.6),
+      );
+      const rest = shuffle(
+        candidates.filter((p) => p.overall >= 78 && !featured.includes(p)),
+      );
+      return [...featured, ...rest].slice(0, n);
+    }),
   ).map((p) => p.id);
   return {
     mode,
@@ -94,7 +106,7 @@ export function createGame(
     folded: [false, false],
     history: [],
     squads: [[], []],
-    cash: [100, 100],
+    cash: [BUDGET, BUDGET],
     ready: [false, false],
     shapes: ["4-3-3", "4-3-3"],
     pitch: pitches[Math.floor(r() * 3)],
@@ -104,13 +116,24 @@ export function createGame(
 export const squad = (g: Game, s: Side) => g.squads[s].map((id) => roster[id]);
 export const xi = (g: Game, s: Side) => squad(g, s).slice(0, 11);
 export const price = (g: Game) => g.bid || roster[g.pool[g.index]].basePrice;
-export const limit = (g: Game, s: Side) =>
-  g.cash[s] - 2 * Math.max(0, 10 - g.squads[s].length);
+export function limit(g: Game, s: Side) {
+  const needed = Math.max(0, 10 - g.squads[s].length);
+  const cheapest = g.pool
+    .slice(g.index + 1)
+    .map((id) => roster[id].basePrice)
+    .sort((a, b) => a - b)
+    .slice(0, needed);
+  const reserve = Math.max(
+    STARTER_RESERVE * needed,
+    cheapest.reduce((sum, p) => sum + p, 0),
+  );
+  return Math.max(0, g.cash[s] - reserve);
+}
 export function eligible(g: Game, s: Side) {
   return (
     !g.folded[s] &&
     g.squads[s].length < 13 &&
-    limit(g, s) >= price(g) + (g.bid ? 1 : 0)
+    limit(g, s) >= price(g) + (g.bid ? RAISES[0] : 0)
   );
 }
 function settle(g: Game, now: number) {
@@ -131,35 +154,9 @@ function next(g: Game, now: number) {
   g.folded = [false, false];
   g.bid = 0;
   g.leader = null;
-  if (g.index === g.pool.length) {
-    // Unsold lots go to short squads at the guaranteed minimum. Alternate first choice.
-    const remaining = g.history
-      .filter((x) => x.owner === null)
-      .map((x) => roster[x.id]);
-    for (let i = 0; g.squads.some((a) => a.length < 11); i++) {
-      const s: Side = i % 2 === 0 ? 0 : 1;
-      if (g.squads[s].length >= 11) continue;
-      const team = squad(g, s);
-      function rank(p: Star) {
-        const n = team.filter((q) => role(q) === role(p)).length;
-        const quota: Record<string, number> = {
-          GK: 1,
-          DEF: 4,
-          MID: 3,
-          FWD: 3,
-          WK: 1,
-          BAT: 4,
-          AR: 2,
-          BOWL: 4,
-        };
-        return (n < quota[role(p)] ? 50 : 0) + p.overall;
-      }
-      remaining.sort((a, b) => rank(b) - rank(a));
-      const id = remaining.shift()!.id;
-      g.squads[s].push(id);
-      g.cash[s] -= 2;
-      g.history.push({ id, owner: s, price: 2, reserve: true });
-    }
+  if (g.index === g.pool.length && g.squads.some((a) => a.length < 11)) {
+    endForfeit(g, [g.squads[0].length < 11, g.squads[1].length < 11]);
+    return;
   }
   if (g.squads.every((a) => a.length >= 11)) {
     g.phase = "lineup";
@@ -171,11 +168,21 @@ function next(g: Game, now: number) {
   g.end = now + 15000;
   if (!sides.some((s) => eligible(g, s))) settle(g, now);
 }
+function endForfeit(g: Game, failed: Pair<boolean>) {
+  g.forfeit = failed;
+  g.phase = "verdict";
+  g.ready = [false, false];
+  g.end = 0;
+}
 export const duration = (mode: Mode) => (mode === "Football" ? 45000 : 48000);
 function finishPhase(g: Game, now: number) {
   if (g.phase === "auction") settle(g, now);
   else if (g.phase === "sold") next(g, now);
   else if (g.phase === "lineup") {
+    if (!g.ready.every(Boolean)) {
+      endForfeit(g, [!g.ready[0], !g.ready[1]]);
+      return;
+    }
     g.phase = "match";
     g.ready = [false, false];
     g.end = now + duration(g.mode);
@@ -204,7 +211,7 @@ export function update(
     if (g.leader === s || !eligible(g, s)) return state;
     if (
       a.type === "bid" &&
-      [0, 1, 2, 5].includes(a.add) &&
+      [0, ...RAISES].includes(a.add) &&
       (a.add || !g.bid) &&
       price(g) + a.add <= limit(g, s)
     ) {
@@ -230,7 +237,7 @@ export function update(
       g.shapes[s] = a.value;
       auto(g, s);
     } else if (a.type === "auto") auto(g, s);
-    else if (a.type === "ready") g.ready[s] = true;
+    else if (a.type === "ready" && ids.length >= 11) g.ready[s] = true;
     else return state;
     if (g.ready.every(Boolean)) finishPhase(g, now);
   } else if (g.phase === "match" && a.type === "skip") {

@@ -6,10 +6,10 @@ A two-manager football and T20 auction game. React, TypeScript, Vite, Tailwind, 
 
 Choose Football or Cricket. Create Room opens a four-letter lobby. Send the invite link, or have the other manager type the room code. The host sets the sport. The clock starts when the second player connects. Keep both tabs open. Pass & Play puts both sets of controls on one device.
 
-- Each manager starts with 100. Football prices are in millions of dollars and cricket prices are in crores of rupees.
+- Each manager starts with 1,500 million (1.5 billion). Football uses dollars and cricket uses rupees. Opening prices vary from 20M to 110M by rating and raises are 10M, 25M or 50M.
 - Forty unique lots include five keepers. An opening bid can match the displayed price. The quick buttons add to the displayed price. A pass is binding for that lot. The host clock allows 15 seconds initially and 8 seconds after each bid.
-- Keep 2 per unfilled starter. Early finishers can buy up to two reserves until both squads have 11. If 40 lots expire first, short teams alternate picks from unsold players at 2 each, prioritizing missing roles.
-- Both managers share a 60-second tactics window. Swap two players by tapping or dragging. Changing formation optimizes fit again. The first eleven start. Both locks or timeout starts simulation.
+- Keep at least 60M per starter still needed after a purchase, or more if the cheapest remaining lots require it. Early finishers can buy up to two substitutes until both squads have 11. After 40 lots, a short squad forfeits; unsold players never join automatically.
+- Both managers share a 60-second tactics window. Swap two players by tapping or dragging. Changing formation optimizes fit again. The first eleven start. Both managers must lock their XI before timeout, otherwise the unconfirmed side forfeits.
 - In live play both players must agree to skip or rematch. Export the verdict as a PNG.
 
 ## Run
@@ -36,5 +36,5 @@ Example invite format for this project is https://parvgotnerfed-dev.github.io/el
 - The host owns the state machine in src/game.ts and sends snapshots after changes. Guests send actions scoped to a specific match, phase and lot. During a connection break the host pauses and the guest can rejoin from the same tab with a session ticket. Closing or reloading the host ends the session.
 - PeerJS uses public signalling and offers both UDP and TCP relay candidates. If WebRTC stalls for five seconds, two tabs in the same browser can also pair directly via BroadcastChannel. The game header indicates which link is active. Restrictive networks can prevent WebRTC connectivity. There is no dedicated relay, permanent database or anti-cheat service. Treat short room codes as an invitation for casual play.
 - Player attributes are fictionalized peak-era gameplay estimates. Clubs describe a representative era. Cricketers from before T20 have projected short-format attributes. Non-bowlers have zero listed bowling metrics and incur emergency penalties when used.
-- Football uses role efficiency, links, positional skills and pressing to weight chances, shot accuracy and finishing. T20 uses a legal-ball model with byes, bowled dismissals, phase bonuses and a four-over cap. The toss winner fields on a green seamer and bats otherwise. Tied matches stand.
+- Football uses the position-adjusted average XI, balanced lines and smaller tactical bonuses to weight chances and finishing. Cricket uses average XI rating, batting depth, five bowling options and a keeper penalty as the main team-strength drivers. T20 uses a legal-ball model with byes, bowled dismissals, phase bonuses and a four-over cap. The toss winner fields on a green seamer and bats otherwise. Tied matches stand.
 - Seeded variation lets both peers reproduce the same commentary. Tests exercise budget invariants, timing, assignment, scorecard arithmetic and two React clients connected by an in-memory channel. For a release smoke test open the deployed app on two devices, join by link, raise and fold, check timers and final scores, then reload offline and play locally.
