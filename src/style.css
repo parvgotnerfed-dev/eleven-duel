@@ -198,9 +198,7 @@ dialog {
 .cover h1,
 .poster-foot b,
 .verdict-title,
-.callout h2,
-.player h2,
-.sold h2 {
+.callout h2 {
   font: italic 800 clamp(72px, 10vw, 128px)/0.94 var(--display);
   letter-spacing: -0.035em;
   text-transform: uppercase;
@@ -261,7 +259,6 @@ dialog {
   transform: rotate(1.6deg);
 }
 .poster:before,
-.lot:before,
 .result:before {
   content: "";
   position: absolute;
@@ -439,26 +436,13 @@ input {
 .side1 {
   --side: var(--away);
 }
-.wallet {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 3px 8px;
-  text-align: left;
-  padding: 13px 18px;
-  border-radius: 18px;
-  box-shadow: 0 3px var(--ink);
-  background: #fffefa;
-}
-.wallet span:first-child,
 .result b {
   display: flex;
   gap: 7px;
   align-items: center;
   font-weight: 850;
 }
-.wallet i,
 .result i,
-.controls i,
 .squad i {
   display: inline-block;
   width: 12px;
@@ -467,50 +451,6 @@ input {
   border: 1.8px solid var(--ink);
   border-radius: 50%;
 }
-.wallet strong {
-  grid-area: 1/2/3/3;
-  font-size: 22px;
-  letter-spacing: -1px;
-}
-.wallet p {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-}
-.wallet p svg {
-  width: 14px;
-  height: 14px;
-}
-.wallet.lead {
-  background: color-mix(in srgb, var(--side) 26%, white);
-}
-.role-strip {
-  grid-column: 1/-1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-  margin-top: 6px;
-  width: 100%;
-}
-.role-strip div {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border-radius: 7px;
-  background: #f0edf2;
-  padding: 5px 0;
-  font: 700 11px var(--mono);
-}
-.role-strip small {
-  font-size: 10px;
-  letter-spacing: 0;
-}
-.role-strip .covered {
-  background: var(--side);
-}
-.lot,
 .result {
   position: relative;
   isolation: isolate;
@@ -518,31 +458,10 @@ input {
   background: var(--accent);
   padding: 20px 25px;
 }
-.lot:before {
-  background: repeating-conic-gradient(
-    from 0deg at 80% 50%,
-    #fff4 0 12deg,
-    transparent 12deg 26deg
-  );
-  mask-image: linear-gradient(90deg, transparent 20%, #000);
-}
-.lot .mascot {
-  position: absolute;
-  right: 6%;
-  width: 24%;
-  top: 14%;
-  z-index: -1;
-}
 .meter {
   height: 7px;
   overflow: hidden;
   background: #211c3922;
-}
-.lot > .meter {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
 }
 .meter div {
   height: 100%;
@@ -559,40 +478,6 @@ input {
 .urgent {
   background: #ff6880;
   animation: pulse 0.7s infinite;
-}
-.player {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 19px 0 10px;
-  max-width: 75%;
-}
-.rating {
-  display: grid;
-  place-items: center;
-  background: #ffdd5f;
-  border: var(--edge);
-  border-radius: 13px;
-  box-shadow: 0 3px var(--ink);
-  font: italic 800 36px var(--display);
-  width: 58px;
-  height: 60px;
-  flex-shrink: 0;
-  transform: rotate(-5deg);
-}
-.player h2 {
-  font-size: clamp(36px, 5vw, 55px);
-  overflow-wrap: anywhere;
-}
-.lot p {
-  color: var(--ink);
-  max-width: 70%;
-  font-weight: 600;
-  font-size: 13px;
-}
-.skills {
-  margin: 9px 0 15px;
-  width: 70%;
 }
 summary {
   font-size: 13px;
@@ -618,132 +503,12 @@ summary {
 .attributes small {
   font-size: 10px;
 }
-.price {
-  border-top: 2px dashed #211c3955;
-  padding-top: 12px;
-  margin-top: 14px;
-}
-.price strong {
-  font-size: 28px;
-  letter-spacing: -1.2px;
-}
-.sold {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: #ffdf72f5;
-  gap: 7px;
-  font-weight: 800;
-  font-size: 20px;
-  text-align: center;
-}
-.sold h2 {
-  font-size: 44px;
-}
-.controls {
-  display: grid;
-  gap: 12px;
-  margin-top: 17px;
-}
-.controls.pair {
-  grid-template-columns: 1fr 1fr;
-}
-.controls section {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  padding: 15px 19px 18px;
-  min-height: 167px;
-}
-.controls b {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 15px;
-}
-.controls .secondary {
-  flex: 1;
-  background: color-mix(in srgb, var(--side) 22%, white);
-  font: 800 15px var(--mono);
-}
-.controls .soft {
-  background: #ece9f1;
-  min-height: 46px;
-}
-.controls p {
-  font-weight: 800;
-  font-size: 17px;
-  color: var(--ink);
-}
-.hint {
-  text-align: center;
-  margin-top: 16px;
-  font-size: 13px;
-}
-.board-summary {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.3fr;
-  background: var(--side);
-  border: var(--edge);
-  border-radius: 14px;
-  padding: 12px 0;
-  text-align: center;
-  margin-bottom: 14px;
-}
-.board-summary b,
-.signed small {
-  display: block;
-}
-.board-summary small {
-  font-size: 10px;
-}
-.board section {
-  padding: 14px 0;
-  border-bottom: 1px solid #ddd8e3;
-}
-.board .row {
-  margin-bottom: 6px;
-}
-.complete {
-  color: var(--deep);
-}
-.signed {
-  display: grid;
-  grid-template-columns: 35px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  padding: 7px 0;
-  font-weight: 700;
-}
-.signed > b,
 .slot small,
 .squad small {
   background: var(--side);
   padding: 6px;
   border-radius: 8px;
   text-align: center;
-}
-.signed small,
-.signed span {
-  font-size: 11px;
-  color: var(--dim);
-}
-.vacancies {
-  display: flex;
-  gap: 6px;
-}
-.vacancies span {
-  flex: 1;
-  text-align: center;
-  border: 1px dashed #aca4bf;
-  padding: 7px 0;
-  border-radius: 9px;
-  color: var(--dim);
-  font: 650 12px var(--mono);
 }
 .linegrid {
   display: grid;
@@ -1081,48 +846,6 @@ button:enabled:active {
   .linegrid {
     grid-template-columns: 1fr;
   }
-  .player h2 {
-    font-size: 38px;
-  }
-  .wallet {
-    padding: 11px;
-    grid-template-columns: 1fr;
-  }
-  .wallet strong {
-    grid-area: auto;
-    font-size: 19px;
-  }
-  .wallet p {
-    font-size: 11px;
-  }
-  .wallet > span {
-    font-size: 13px;
-  }
-  .role-strip div {
-    flex-direction: column;
-    gap: 1px;
-  }
-  .role-strip small {
-    font-size: 9px;
-  }
-  .role-strip {
-    gap: 3px;
-  }
-  .controls.pair section {
-    padding: 10px;
-    gap: 9px;
-  }
-  .controls.pair section > .row {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .controls.pair button {
-    padding: 0 4px;
-    font-size: 11px;
-  }
-  .controls.pair .flex {
-    gap: 4px;
-  }
   .posters {
     gap: 18px;
   }
@@ -1135,9 +858,6 @@ button:enabled:active {
   }
   .poster-foot svg {
     width: 19px;
-  }
-  .lot .mascot {
-    top: 22%;
   }
   .linegrid aside {
     padding: 14px;
@@ -1211,58 +931,10 @@ button:enabled:active {
     font-size: 12px;
     min-height: 35px;
   }
-  .lot,
   .result,
   .callout,
   dialog > section {
     padding: 15px;
-  }
-  .player {
-    max-width: 79%;
-    margin-top: 12px;
-    gap: 8px;
-  }
-  .player h2 {
-    font-size: 30px;
-  }
-  .lot .mascot {
-    right: 2%;
-    width: 23%;
-    top: 29%;
-  }
-  .lot p {
-    font-size: 11px;
-    max-width: 79%;
-  }
-  .rating {
-    width: 41px;
-    height: 47px;
-    font-size: 26px;
-  }
-  .price {
-    margin-top: 9px;
-    padding-top: 6px;
-  }
-  .price strong {
-    font-size: 23px;
-  }
-  .skills {
-    margin: 7px 0;
-    width: 100%;
-  }
-  .skills[open] {
-    position: relative;
-    background: var(--accent);
-  }
-  .controls section {
-    padding: 12px 13px 14px;
-    min-height: 152px;
-  }
-  .controls .secondary {
-    padding: 0 6px;
-  }
-  .controls small {
-    font-size: 10px;
   }
   .result .grid {
     gap: 8px;
@@ -1339,7 +1011,7 @@ button:enabled:active {
 [data-theme="dark"] .brand em {
   color: #c3a4ff;
 }
-[data-theme="dark"] :is(.cover p, .controls p, .lot p, .callout p) {
+[data-theme="dark"] :is(.cover p, .callout p) {
   color: inherit;
 }
 [data-theme="dark"]
@@ -1350,7 +1022,6 @@ button:enabled:active {
     input,
     .soft,
     .levels,
-    .role-strip div,
     .linegrid aside,
     .bar button:disabled,
     .result .grid > div,
@@ -1362,36 +1033,15 @@ button:enabled:active {
 [data-theme="dark"] .help {
   background: none;
 }
-[data-theme="dark"]
-  :is(
-    input,
-    .feed > div,
-    .list,
-    .squad > div,
-    .board section,
-    .slot,
-    .scorecard td,
-    .scorecard th,
-    .menu h3:not(:first-child)
-  ) {
-  border-color: var(--line);
-}
-[data-theme="dark"] :is(.linegrid > div, .wallet) {
+[data-theme="dark"] :is(.linegrid > div) {
   background: var(--paper);
-}
-[data-theme="dark"] :is(.wallet.lead, .controls .secondary) {
-  background: color-mix(in srgb, var(--side) 24%, var(--paper));
 }
 [data-theme="dark"]
   :is(
     .poster,
     button.primary,
     .levels [aria-pressed="true"],
-    .role-strip .covered,
-    .rating,
-    .sold,
     .urgent,
-    .board-summary,
     .squad small,
     .balls b,
     .slot.active
@@ -1416,7 +1066,7 @@ button:enabled:active {
     background: var(--raised);
   }
 }
-[data-theme="dark"] :is(.lot, .result, .callout) {
+[data-theme="dark"] :is(.result, .callout) {
   --glow: var(--accent);
   background: color-mix(in srgb, var(--glow) 16%, #17162b);
   border-color: color-mix(in srgb, var(--glow) 68%, #17162b);
@@ -1434,7 +1084,7 @@ button:enabled:active {
   color: var(--glow);
   border-color: currentColor;
 }
-[data-theme="dark"] :is(.lot, .result)::before {
+[data-theme="dark"] :is(.result)::before {
   opacity: 0.24;
 }
 [data-theme="dark"] .meter {
@@ -1443,14 +1093,8 @@ button:enabled:active {
 [data-theme="dark"] .meter div {
   background: var(--glow);
 }
-[data-theme="dark"] .price {
-  border-color: #ffffff50;
-}
 [data-theme="dark"] .attributes div {
   background: #11112099;
-}
-[data-theme="dark"] .skills[open] {
-  background: var(--paper);
 }
 @media (max-width: 380px) {
   nav .flex {
@@ -1468,4 +1112,20 @@ button:enabled:active {
     font-size: 18px;
     gap: 4px;
   }
+}
+[data-theme="dark"]
+  :is(
+    input,
+    .feed > div,
+    .list,
+    .squad > div,
+    .slot,
+    .scorecard td,
+    .scorecard th,
+    .menu h3:not(:first-child)
+  ) {
+  border-color: var(--line);
+}
+[data-theme="dark"] .slot small {
+  color: #18142b;
 }

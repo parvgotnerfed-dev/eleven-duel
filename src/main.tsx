@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, MotionConfig } from "framer-motion";
 import {
@@ -26,7 +26,10 @@ import {
   Clock3,
   ListOrdered,
   Lock,
-  History,
+  Shirt,
+  ArrowDownLeft,
+  ArrowLeftRight,
+  SkipForward,
   Bot,
 } from "lucide-react";
 import { useRoom, type Room } from "./useRoom";
@@ -34,14 +37,14 @@ import {
   BUDGET,
   RAISES,
   difficulties,
-  groups,
+  draftBoard,
+  naturalRoles,
   manager,
   type Difficulty,
   eligible,
   limit,
   money,
   price,
-  role,
   roster,
   squad,
   type Game,
@@ -60,6 +63,7 @@ import { sides, other, type Mode, type Side, type Star } from "./types";
 import { Match } from "./Match";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "./style.css";
+import "./auction.css";
 
 import { enabled, play, toggle } from "./audio";
 import art from "./duel.webp";
@@ -318,318 +322,297 @@ function Attributes({ p }: { p: Star }) {
     </div>
   );
 }
-function SquadBoard({ g, side }: { g: Game; side: Side }) {
-  const list = squad(g, side);
-  const avg = list.length
-    ? (list.reduce((n, p) => n + p.overall, 0) / list.length).toFixed(1)
-    : "—";
-  const names: Record<string, string> = {
-    GK: "Goalkeeper",
-    DEF: "Defenders",
-    MID: "Midfielders",
-    FWD: "Forwards",
-    WK: "Wicketkeeper",
-    BAT: "Batters",
-    AR: "All-rounders",
-    BOWL: "Bowlers",
-  };
-  const roles = groups(g, side);
-  const holes = roles.flatMap((x) => x.open);
-  const bowlers = list.filter(
-    (p) => "bowlingType" in p && p.bowlingType !== "None",
-  ).length;
+function DraftBoard({
+  g,
+  side,
+  local,
+}: {
+  g: Game;
+  side: Side;
+  local: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const rows = draftBoard(g, side),
+    p = roster[g.pool[g.index]];
+  const roles = naturalRoles(p);
+  const n = g.squads[side].length;
   return (
-    <div className={"board side" + side}>
-      <div className="board-summary">
-        {[
-          ["Bought", list.length],
-          ["Avg rating", avg],
-          ["Left", money(g.mode, g.cash[side])],
-        ].map(([k, v]) => (
-          <div key={k}>
-            <small>{k}</small>
-            <b>{v}</b>
-          </div>
-        ))}
+    <aside
+      className={expanded ? "draft expanded" : "draft"}
+      aria-label="Your squad"
+    >
+      <div className="row draft-title">
+        <h2>
+          <Shirt /> {local ? manager(g, side) + " XI" : "Your XI"}
+        </h2>
+        <b>{Math.min(11, n)}/11</b>
+        <button
+          className="toggle-squad"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Compact" : "Names"} <ChevronRight />
+        </button>
       </div>
-      <p>
-        {g.mode === "Football" ? "4-3-3 natural fits" : "Suggested XI"} ·{" "}
-        {holes.length ? "Missing " + holes.join(" · ") : "All roles covered"}
-      </p>
-      {g.mode === "Cricket" && (
-        <p>Bowling options · {bowlers} / 5 recommended</p>
-      )}
-      {roles.map(({ label, target, members, open }) => (
-        <section key={label}>
-          <div className="row">
-            <b>{names[label]}</b>
-            <small className={!open.length ? "complete" : ""}>
-              {target - open.length}/{target} {!open.length ? "✓" : "filled"}
-            </small>
-          </div>
-          {members.map((p) => (
-            <div className="signed" key={p.id}>
-              <b>{p.overall}</b>
-              <div>
-                {p.name}
-                <small>
-                  {"position" in p ? p.preferredRoles.join(" / ") : p.specialty}
-                </small>
-              </div>
-              <span>
-                {money(
-                  g.mode,
-                  g.history.find((x) => x.id === p.id && x.owner === side)!
-                    .price,
+      <div className="row draft-caption">
+        <span>
+          {g.mode === "Football" ? g.shapes[side] : "Suggested roles"}
+        </span>
+        <span>OVR</span>
+      </div>
+      <div className="seats">
+        {rows.map(({ position, player, mismatch }, i) => {
+          const fits =
+            g.phase === "auction" &&
+            roles.includes(position) &&
+            (!player || mismatch);
+          return (
+            <Fragment key={i}>
+              {i === 11 && (
+                <div className="row bench-title">
+                  <b>Substitutes</b>
+                  <span>{Math.max(0, n - 11)}/2</span>
+                </div>
+              )}
+              <div
+                title={player?.name}
+                className={[
+                  "seat",
+                  player ? "taken" : "",
+                  fits ? "fits" : "",
+                  mismatch ? "unfit" : "",
+                ].join(" ")}
+              >
+                <b>{position}</b>
+                {player ? (
+                  <>
+                    <span>
+                      {player.name}{" "}
+                      {mismatch || i >= 11 ? (
+                        <em>{naturalRoles(player).join("/")}</em>
+                      ) : null}
+                    </span>
+                    <strong>{player.overall}</strong>
+                  </>
+                ) : (
+                  <>
+                    <span>{fits ? "Fits here" : "Open"}</span>
+                    {fits ? <ArrowDownLeft /> : <span>—</span>}
+                  </>
                 )}
-              </span>
-            </div>
-          ))}
-          {open.length > 0 && (
-            <div className="vacancies">
-              {open.map((position, i) => (
-                <span key={i}>+ {position}</span>
-              ))}
-            </div>
-          )}
-        </section>
-      ))}
-    </div>
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+      {rows.some((x) => x.mismatch) && (
+        <p className="warning">Amber marks an out-of-position player.</p>
+      )}
+    </aside>
   );
 }
-function Auction({ g, r }: LiveProps) {
-  const [show, setShow] = useState<Side | "history" | null>(null);
-  const p = roster[g.pool[g.index]],
-    sold = g.phase === "sold",
-    cur = price(g),
-    fmt = (n: number) => money(g.mode, n);
-  const timer = Math.max(
-    0,
-    Math.min(1, (g.end - r.now) / (g.bid ? 8000 : 15000)),
+
+function BidControls({ r, g, side }: LiveProps & { side: Side }) {
+  const cur = price(g),
+    cap = limit(g, side),
+    sold = g.phase === "sold";
+  const [add, setAdd] = useState<0 | (typeof RAISES)[number]>(
+    g.bid ? RAISES[0] : 0,
   );
+  const fmt = (v: number) => money(g.mode, v);
+  const status = sold
+    ? "Lot closed"
+    : g.folded[side]
+      ? "Passed"
+      : g.leader === side
+        ? "Bid placed"
+        : g.squads[side].length >= 13
+          ? "Squad full"
+          : !eligible(g, side)
+            ? "Budget reserved"
+            : "";
+  return (
+    <section className="bid-pad" aria-label="Bid controls">
+      <div className="row limits">
+        <span>
+          Budget <b>{fmt(g.cash[side])}</b>
+        </span>
+        <span>
+          Max bid <b>{fmt(cap)}</b>
+        </span>
+      </div>
+      <div
+        className="raise-options"
+        role="group"
+        aria-label="Choose a bid increase"
+      >
+        {!g.bid && (
+          <button
+            disabled={!!status}
+            aria-pressed={add === 0}
+            onClick={() => setAdd(0)}
+          >
+            Base
+          </button>
+        )}
+        {RAISES.map((v) => (
+          <button
+            key={v}
+            disabled={!!status || cur + v > cap}
+            aria-pressed={add === v}
+            onClick={() => setAdd(v)}
+          >
+            +{v}M
+          </button>
+        ))}
+      </div>
+      <div className="place-order">
+        <button
+          className="hammer"
+          disabled={!!status || cur + add > cap}
+          onClick={() => r.act(side, { type: "bid", add, expectedPrice: cur })}
+        >
+          <Gavel />
+          {status || "Bid " + fmt(cur + add)}
+        </button>
+        <button
+          className="pass-lot"
+          disabled={!!status}
+          onClick={() => r.act(side, { type: "pass" })}
+        >
+          Pass <SkipForward />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Auction({ g, r }: LiveProps) {
+  const [localSide, setLocalSide] = useState<Side>(0);
+  const sold = g.phase === "sold",
+    p = roster[g.pool[g.index]];
+  const canAct = (s: Side) => g.leader !== s && eligible(g, s);
+  const side = !r.isLocal
+    ? r.me
+    : sold
+      ? (g.leader ?? localSide)
+      : !canAct(localSide) && canAct(other(localSide))
+        ? other(localSide)
+        : localSide;
+  const ms = Math.max(0, g.end - r.now),
+    seconds = Math.ceil(ms / 1000),
+    remaining = Math.min(1, ms / (g.bid ? 8000 : 15000));
+  const urgent = !sold && seconds <= 4;
   useEffect(() => {
     if (sold) play(g.leader === null ? "pass" : "sold");
     else if (g.bid) play("bid");
   }, [sold, g.bid]);
+  useEffect(() => {
+    if (urgent && seconds > 0) play("tick");
+  }, [urgent, seconds]);
+  const football = "position" in p;
+  const desc = football
+    ? [p.clubOrEra, p.playstyle]
+    : [
+        p.specialty,
+        p.battingStyle,
+        p.bowlingType === "None" ? "" : p.bowlingType,
+      ];
   return (
-    <main className="play auction">
-      <div className="row sub">
-        <span className="eyebrow">
-          <Gavel size={18} />
-          {g.stage} · {g.index + 1} / {g.pool.length}
-        </span>
-        <button className="soft" onClick={() => setShow("history")}>
-          <History size={16} />
-          History
-        </button>
-      </div>
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        {sides.map((s) => (
-          <button
-            className={
-              "panel wallet side" + s + (g.leader === s ? " lead" : "")
-            }
-            key={s}
-            onClick={() => setShow(s)}
-          >
+    <main className="auction-room">
+      <div className="auction-stage">
+        <section className={"spotlight" + (urgent ? " closing" : "")}>
+          <div className="row lot-info">
             <span>
               <i />
-              {!r.isLocal && r.me === s ? "Your team" : manager(g, s)}
+              {g.stage} · Lot {g.index + 1}
             </span>
-            <strong>{fmt(g.cash[s])}</strong>
-            <p>
-              <Users size={14} /> {Math.min(11, g.squads[s].length)}/11
-              {g.squads[s].length > 11
-                ? " + " + (g.squads[s].length - 11) + " subs"
-                : ""}
-              <ChevronRight size={15} />
-            </p>
-            <div className="role-strip">
-              {groups(g, s).map(({ label, open, target }) => (
-                <div key={label} className={!open.length ? "covered" : ""}>
-                  <small>{label}</small>
-                  <b>
-                    {target - open.length}/{target}
-                  </b>
-                </div>
-              ))}
+            {r.isLocal && (
+              <button
+                disabled={sold || !canAct(other(side))}
+                onClick={() => setLocalSide(other(side))}
+              >
+                {manager(g, side)} <ArrowLeftRight />
+              </button>
+            )}
+          </div>
+          <div className="identity" key={p.id}>
+            <div className="overall">
+              <strong>{p.overall}</strong>
+              <span>OVR</span>
             </div>
-          </button>
-        ))}
-      </div>
-      <section className="panel lot" aria-live="polite">
-        <div className="meter">
-          <div style={{ width: (sold ? 0 : timer * 100) + "%" }} />
-        </div>
-        <div className="row">
-          <span className="tag">
-            {role(p)} · {"nation" in p ? p.nation : p.country}
-          </span>
-          <span aria-live="off">
-            <Clock g={g} r={r} />
-          </span>
-        </div>
-        <Mascot mode={g.mode} />
-        <motion.div
-          key={p.id}
-          initial={{ opacity: 0, y: 7 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="player"
-        >
-          <span className="rating">{p.overall}</span>
-          <h2>{p.name}</h2>
-        </motion.div>
-        <p>
-          {"position" in p
-            ? [
-                p.clubOrEra,
-                p.preferredRoles.join(" / "),
-                p.playstyle,
-                p.workRate + " work rate",
-              ].join(" · ")
-            : [
-                p.battingStyle,
-                p.specialty,
-                p.bowlingType === "None" ? "Non-bowler" : p.bowlingType,
-              ].join(" · ")}
-        </p>
-        <details className="skills" key={p.id + "stats"}>
-          <summary>Player stats</summary>
-          <Attributes p={p} />
-        </details>
-        <div className="row price">
-          <small>
-            {g.leader === null
-              ? "Base price"
-              : manager(g, g.leader) +
-                (g.ai && g.leader === 0 ? " lead" : " leads")}
-          </small>
-          <motion.strong
-            key={cur}
-            initial={{ scale: 1.17 }}
-            animate={{ scale: 1 }}
-          >
-            {fmt(cur)}
-          </motion.strong>
-        </div>
-        {sold && (
-          <motion.div
-            initial={{ scale: 1.12, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="sold"
-          >
-            <motion.span initial={{ rotate: -50 }} animate={{ rotate: 12 }}>
-              <Gavel size={44} />
-            </motion.span>
-            <h2>
-              {g.leader === null ? "Unsold" : "Sold to " + manager(g, g.leader)}
-            </h2>
-            {g.bid > 0 && fmt(cur)}
-          </motion.div>
-        )}
-      </section>
-      <div className={"controls " + (r.isLocal ? "pair" : "")}>
-        {(r.isLocal ? sides : [r.me]).map((s) => {
-          const can = eligible(g, s) && g.leader !== s && !sold;
-          return (
-            <section className={"panel side" + s} key={s}>
-              <div className="row">
-                <b>
-                  <i />
-                  {r.isLocal ? manager(g, s) : "Your bid"}
-                </b>
-                <small>Max {fmt(limit(g, s))}</small>
+            <div className="bio">
+              <div className="badges">
+                {naturalRoles(p).map((role) => (
+                  <b key={role}>{role}</b>
+                ))}
+                <span>{football ? p.nation : p.country}</span>
               </div>
-              {can ? (
-                <>
-                  <div className="flex gap-2">
-                    {RAISES.map((add) => (
-                      <button
-                        key={add}
-                        className="secondary grow"
-                        disabled={cur + add > limit(g, s)}
-                        onClick={() => r.act(s, { type: "bid", add })}
-                      >
-                        +{add}M
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    {!g.bid && (
-                      <button
-                        className="primary grow"
-                        onClick={() => r.act(s, { type: "bid", add: 0 })}
-                      >
-                        Bid {fmt(cur)}
-                      </button>
-                    )}
-                    <button
-                      className="soft grow"
-                      onClick={() => r.act(s, { type: "pass" })}
-                    >
-                      Pass
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p className="center grow">
-                  {sold
-                    ? "Lot closed"
-                    : g.leader === s
-                      ? "Highest bidder"
-                      : g.folded[s]
-                        ? "Passed"
-                        : g.squads[s].length === 13
-                          ? "Squad full"
-                          : "Budget reserved"}
-                </p>
-              )}
-            </section>
-          );
-        })}
-      </div>
-      <p className="hint">
-        Next up ·{" "}
-        {g.pool[g.index + 1]
-          ? roster[g.pool[g.index + 1]].name
-          : g.round === 1
-            ? "Unsold players"
-            : g.wildcards.length
-              ? "Fresh wildcards"
-              : "Unsold players"}
-      </p>
-      {show !== null && (
-        <Modal
-          title={
-            show === "history"
-              ? "Auction history"
-              : !r.isLocal && show === r.me
-                ? "Your team"
-                : manager(g, show) + " squad"
-          }
-          close={() => setShow(null)}
-        >
-          {show !== "history" ? (
-            <SquadBoard g={g} side={show} />
-          ) : (
-            <>
-              {!g.history.length && <p>No lots closed yet.</p>}
-              {[...g.history].reverse().map((x, i) => (
-                <div key={i} className="row list">
-                  <span>
-                    {role(roster[x.id])} · {roster[x.id].name}
-                  </span>
-                  <b>
-                    {x.owner === null
-                      ? "Unsold"
-                      : manager(g, x.owner) + " · " + fmt(x.price)}
-                  </b>
+              <h1 className={p.name.length > 18 ? "long-name" : ""}>
+                {p.name}
+              </h1>
+              <p>{desc.filter(Boolean).join(" · ")}</p>
+            </div>
+          </div>
+          <Attributes p={p} />
+          <div className="row market">
+            <div aria-live="polite">
+              <span>
+                {sold
+                  ? g.leader === null
+                    ? "Unsold"
+                    : !r.isLocal && g.leader === side
+                      ? "Signed"
+                      : "Sold"
+                  : g.bid
+                    ? "Current price"
+                    : "Base price"}
+              </span>
+              <strong key={price(g)}>{money(g.mode, price(g))}</strong>
+            </div>
+            {sold ? (
+              <div className="stamp">
+                <Gavel />
+                {g.leader === null
+                  ? "Unsold"
+                  : r.isLocal
+                    ? manager(g, g.leader)
+                    : g.leader === side
+                      ? "Yours!"
+                      : "Sold"}
+              </div>
+            ) : (
+              <div className="countdown" role="timer">
+                <span>{urgent ? "Final call" : "Time left"}</span>
+                <div className="dial">
+                  <svg viewBox="0 0 80 80" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" />
+                    <circle
+                      cx="40"
+                      cy="40"
+                      r="36"
+                      pathLength="100"
+                      strokeDasharray="100"
+                      strokeDashoffset={100 * (1 - remaining)}
+                    />
+                  </svg>
+                  <strong>
+                    {seconds}
+                    <sup>s</sup>
+                  </strong>
                 </div>
-              ))}
-            </>
-          )}
-        </Modal>
-      )}
+              </div>
+            )}
+          </div>
+        </section>
+        <BidControls
+          key={[g.round, g.index, g.bid, side].join("-")}
+          g={g}
+          r={r}
+          side={side}
+        />
+      </div>
+      <DraftBoard g={g} side={side} local={r.isLocal} />
     </main>
   );
 }
@@ -936,7 +919,7 @@ function App() {
                   "02 · Win the auction",
                   "Each manager gets " +
                     money(mode, BUDGET) +
-                    " for 11 starters. Bid the base price or raise by 10M, 25M or 50M. Each lot lasts 15s, resetting to 8s per bid. Passing is final for that lot.",
+                    " for 11 starters. Choose the base price or a raise, then tap the hammer to confirm the displayed total. On one screen, switch managers with the arrows before opening. Counterbids switch turns automatically. Each lot lasts 15s, resetting to 8s per bid. Passing is final for that lot.",
                 ],
                 [
                   "03 · Build your XI",

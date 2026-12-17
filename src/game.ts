@@ -37,7 +37,7 @@ export const RAISES = [10, 25, 50] as const;
 export const money = (m: Mode, n: number) =>
   (m === "Football" ? "$" : "₹") + n.toLocaleString("en-US") + "M";
 export type Action =
-  | { type: "bid"; add: 0 | (typeof RAISES)[number] }
+  | { type: "bid"; expectedPrice?: number; add: 0 | (typeof RAISES)[number] }
   | { type: "pass" | "ready" | "auto" | "skip" | "rematch" }
   | { type: "swap"; a: number; b: number }
   | { type: "shape"; value: Shape };
@@ -157,21 +157,9 @@ export const targets: Record<string, number> = {
   AR: 2,
   BOWL: 4,
 };
-export function groups(g: Game, s: Side) {
-  const team = squad(g, s);
-  if (g.mode === "Cricket")
-    return ["WK", "BAT", "AR", "BOWL"].map((label) => {
-      const members = team.filter((p) => role(p) === label);
-      const target = targets[label];
-      return {
-        label,
-        members,
-        target,
-        open: Array<string>(Math.max(0, target - members.length)).fill(label),
-      };
-    });
+function matchSeats(team: Football[], seats: string[]) {
   // Maximum matching lets a versatile player switch seats, but never cover two.
-  const seats = slots(g.shapes[s]);
+
   const assigned = Array<Football | undefined>(seats.length).fill(undefined);
   function place(p: Football, seen: Set<number>): boolean {
     for (const r of p.preferredRoles) {
@@ -187,8 +175,67 @@ export function groups(g: Game, s: Side) {
     }
     return false;
   }
-  for (const p of (team as Football[]).sort((a, b) => b.overall - a.overall))
+  for (const p of [...team].sort((a, b) => b.overall - a.overall))
     place(p, new Set());
+  return assigned;
+}
+
+// Show the target role and the actual player separately, even for makeshift starters.
+export function draftBoard(g: Game, s: Side) {
+  const team = squad(g, s);
+  const football = g.mode === "Football";
+  const seats = football
+    ? slots(g.shapes[s])
+    : ["WK", "BAT", "AR", "BOWL"].flatMap((r) =>
+        Array<string>(targets[r]).fill(r),
+      );
+  const assigned: (Star | undefined)[] = football
+    ? matchSeats(team as Football[], seats)
+    : Array(11).fill(undefined);
+  if (!football) {
+    for (const p of [...team].sort((a, b) => b.overall - a.overall)) {
+      const i = seats.findIndex((r, j) => r === role(p) && !assigned[j]);
+      if (i >= 0) assigned[i] = p;
+    }
+  }
+  const extra = team
+    .filter((p) => !assigned.includes(p))
+    .sort((a, b) => b.overall - a.overall);
+  // Prefer a player from the right line if no natural fit is available.
+  for (const sameLine of [true, false]) {
+    seats.forEach((r, i) => {
+      if (assigned[i]) return;
+      const j = extra.findIndex(
+        (p) => !sameLine || (football && zone(r) === role(p)),
+      );
+      if (j >= 0) assigned[i] = extra.splice(j, 1)[0];
+    });
+  }
+  return [...seats, "SUB", "SUB"].map((position, i) => {
+    const player = i < 11 ? assigned[i] : extra[i - 11];
+    const mismatch =
+      !!player && i < 11 && !naturalRoles(player).includes(position);
+    return { position, player, mismatch };
+  });
+}
+export const naturalRoles = (p: Star): string[] =>
+  "position" in p ? p.preferredRoles : [p.role];
+
+export function groups(g: Game, s: Side) {
+  const team = squad(g, s);
+  if (g.mode === "Cricket")
+    return ["WK", "BAT", "AR", "BOWL"].map((label) => {
+      const members = team.filter((p) => role(p) === label);
+      const target = targets[label];
+      return {
+        label,
+        members,
+        target,
+        open: Array<string>(Math.max(0, target - members.length)).fill(label),
+      };
+    });
+  const seats = slots(g.shapes[s]);
+  const assigned = matchSeats(team as Football[], seats);
   return ["GK", "DEF", "MID", "FWD"].map((label) => {
     const open = seats.filter((r, i) => zone(r) === label && !assigned[i]);
     const members = team.filter((p) => {
@@ -347,6 +394,7 @@ export function update(
     if (g.leader === s || !eligible(g, s)) return state;
     if (
       a.type === "bid" &&
+      (a.expectedPrice === undefined || a.expectedPrice === price(g)) &&
       [0, ...RAISES].includes(a.add) &&
       (a.add || !g.bid) &&
       price(g) + a.add <= limit(g, s)

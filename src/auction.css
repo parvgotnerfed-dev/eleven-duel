@@ -1,0 +1,763 @@
+/* The auction uses smooth surfaces and live type, including the rating badge. */
+[data-sport]:has(.auction-room) {
+  --surface: #fffefa;
+  --tint: #f1eff6;
+  --rule: #dedce7;
+  --highlight: var(--deep);
+  --danger: #c12445;
+  --warn: #9a5000;
+  --depth: 0 8px 26px #25193a0d;
+  background:
+    radial-gradient(
+      ellipse at 15% 0%,
+      color-mix(in srgb, var(--accent) 21%, transparent),
+      transparent 65%
+    ),
+    #f7f6f4;
+}
+[data-theme="dark"] [data-sport]:has(.auction-room) {
+  --surface: #201f35;
+  --tint: #2d2c46;
+  --rule: #413f59;
+  --highlight: var(--accent);
+  --danger: #ff7488;
+  --warn: #ffbf64;
+  --depth: 0 10px 28px #06041244;
+  background:
+    radial-gradient(ellipse at 20% 0%, #292442, transparent 62%), #111120;
+}
+.auction-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1.88fr) minmax(295px, 1fr);
+  gap: 22px;
+  padding-top: 8px;
+  align-items: start;
+  font-variant-numeric: tabular-nums;
+}
+.auction-stage {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.spotlight,
+.draft,
+.bid-pad {
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--depth);
+  min-width: 0;
+}
+.spotlight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 22px 28px 0;
+  background: linear-gradient(
+    117deg,
+    color-mix(in srgb, var(--accent) 36%, var(--surface)),
+    var(--surface) 90%
+  );
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--rule));
+}
+.spotlight:before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    119deg,
+    transparent 61%,
+    var(--accent) 61% 67%,
+    transparent 67% 69%,
+    var(--accent) 69% 81%,
+    transparent 81%
+  );
+  opacity: 0.14;
+}
+.lot-info {
+  height: 26px;
+}
+.lot-info span,
+.market span,
+.draft-caption,
+.badges b,
+.overall span,
+.seat b,
+.spotlight .attributes small {
+  font:
+    790 12px/1.2 Inter,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lot-info span,
+.draft-title h2,
+.badges,
+.stamp,
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lot-info i {
+  height: 9px;
+  width: 9px;
+  background: var(--highlight);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--highlight) 14%, transparent);
+  margin-left: 4px;
+}
+.lot-info button {
+  background: var(--surface);
+  min-height: 36px;
+  padding: 0 12px;
+}
+.lot-info button:disabled {
+  opacity: 1;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(15px, 2vw, 28px);
+  margin: 25px 0;
+  animation: reveal-lot 0.24s ease-out;
+}
+@keyframes reveal-lot {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.overall {
+  width: clamp(108px, 10vw, 132px);
+  aspect-ratio: 0.89;
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  color: #271e3c;
+  background: #271e3c;
+  clip-path: polygon(
+    50% 0,
+    100% 12%,
+    100% 77%,
+    88% 88%,
+    50% 100%,
+    12% 88%,
+    0 77%,
+    0 12%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.overall:before,
+.overall:after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  clip-path: inherit;
+  background: #fff1ae;
+}
+.overall:after {
+  inset: 6px;
+  background: linear-gradient(
+    135deg,
+    #ffca40 12%,
+    #fff1a2 38%,
+    #ffdc57 39%,
+    #ffbc26 88%
+  );
+}
+.overall strong {
+  font-size: clamp(51px, 4.9vw, 66px);
+  font-weight: 920;
+  line-height: 1;
+  letter-spacing: -0.018em;
+  padding-right: 0.01em;
+}
+.overall span {
+  font-size: 14px;
+  letter-spacing: 0.2em;
+}
+.bio {
+  min-width: 0;
+}
+.badges {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.badges b {
+  background: #251f3d;
+  color: #fff;
+  padding: 5px 9px;
+  border-radius: 7px;
+  letter-spacing: 0.04em;
+}
+[data-theme="dark"] .badges b {
+  background: var(--accent);
+  color: #211c39;
+}
+.badges span {
+  font-size: 14px;
+  font-weight: 690;
+  margin-left: 4px;
+}
+.bio h1 {
+  font-size: clamp(34px, 4.2vw, 56px);
+  line-height: 1.02;
+  font-weight: 880;
+  letter-spacing: -0.038em;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+.bio h1.long-name {
+  font-size: clamp(31px, 3.5vw, 46px);
+}
+.bio p {
+  font-weight: 600;
+}
+.spotlight .attributes {
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin: 0 0 22px;
+}
+.auction-room .spotlight .attributes div {
+  flex: 1;
+  padding: 10px 0;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border-radius: 12px;
+}
+.spotlight .attributes small {
+  font-size: 10px;
+  letter-spacing: 0.035em;
+  color: var(--dim);
+}
+.spotlight .attributes strong {
+  font-size: 19px;
+  line-height: 1.2;
+  margin-top: 5px;
+}
+.market {
+  margin: 0 -28px;
+  background: var(--surface);
+  padding: 16px 28px;
+  border-top: 1px solid var(--rule);
+}
+.market span {
+  color: var(--dim);
+}
+.market strong {
+  display: block;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-size: clamp(38px, 4vw, 54px);
+  font-weight: 880;
+}
+.market > div:first-child strong {
+  animation: reveal-lot 0.18s ease-out;
+}
+.dial {
+  position: relative;
+  width: 88px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.dial svg {
+  position: absolute;
+  width: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 6px;
+}
+.dial circle + circle {
+  stroke: var(--highlight);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.1s linear;
+}
+.dial strong {
+  font-size: 32px;
+}
+.dial sup {
+  font-size: 0.56em;
+  top: 0;
+  margin-left: 1px;
+}
+.closing {
+  border-color: var(--danger);
+}
+.closing .countdown,
+.closing .countdown span {
+  color: var(--danger);
+  --highlight: var(--danger);
+}
+.closing .dial {
+  animation: final-call 1s ease-out infinite;
+  border-radius: 50%;
+}
+@keyframes final-call {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent);
+    transform: scale(1.06);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+    transform: none;
+  }
+}
+.stamp {
+  color: var(--highlight);
+  font-size: 25px;
+  font-weight: 850;
+  min-height: 88px;
+  animation: reveal-lot 0.2s;
+}
+.bid-pad {
+  padding: 20px 26px 24px;
+}
+.limits {
+  font-size: 14px;
+  color: var(--dim);
+  font-weight: 570;
+}
+.limits b {
+  font-size: 17px;
+  color: var(--text, #211c39);
+  margin-left: 5px;
+}
+.raise-options,
+.place-order {
+  display: grid;
+  gap: 12px;
+  margin-top: 15px;
+}
+.raise-options {
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.place-order {
+  grid-template-columns: 2.2fr 1fr;
+}
+.bid-pad button {
+  background: var(--tint);
+  font-size: 18px;
+  min-height: 53px;
+  letter-spacing: -0.03em;
+}
+.raise-options [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 29%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--highlight);
+  color: var(--highlight);
+}
+.place-order button {
+  min-height: 70px;
+  font-size: 21px;
+}
+.place-order .hammer {
+  background: #ffd64e;
+  color: #211c39;
+  font-size: clamp(22px, 2.2vw, 29px);
+  font-weight: 860;
+  box-shadow: 0 4px 0 #c7860b;
+}
+.hammer svg {
+  height: 1.15em;
+  width: 1.15em;
+}
+.hammer:enabled:active svg {
+  transform: rotate(-30deg);
+}
+.hammer:disabled {
+  opacity: 1;
+  background: var(--tint);
+  box-shadow: none;
+  color: var(--dim);
+}
+.draft {
+  padding: 22px 21px 12px;
+}
+.draft-title svg {
+  color: var(--highlight);
+}
+.draft-title > b {
+  font-size: 15px;
+  background: var(--tint);
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+.draft-caption {
+  color: var(--dim);
+  font-size: 11px;
+  margin: 14px 0 8px;
+}
+.seat {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  min-height: 39px;
+  gap: 10px;
+  color: var(--dim);
+  font-size: 13px;
+  border-top: 1px solid var(--rule);
+  padding: 5px 0;
+}
+.seat b {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: var(--tint);
+  padding: 6px 0;
+  border-radius: 7px;
+}
+.seat strong {
+  font-size: 15px;
+}
+.seat svg {
+  width: 18px;
+  height: 18px;
+}
+.seat.taken {
+  color: inherit;
+  font-weight: 700;
+}
+.seat.taken b,
+.seat.fits b {
+  background: var(--accent);
+  color: #201935;
+}
+.seat.fits {
+  color: var(--highlight);
+  font-weight: 760;
+}
+.seat em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--dim);
+}
+.seat.unfit b {
+  background: #ffcf77;
+}
+.seat.unfit em,
+.warning {
+  color: var(--warn);
+}
+.warning {
+  font-size: 12px;
+  margin-top: 8px;
+}
+.bench-title {
+  font-size: 15px;
+  padding: 14px 0 9px;
+}
+.bench-title span {
+  font-size: 13px;
+  color: var(--dim);
+}
+@media (min-width: 881px) and (max-height: 800px) {
+  .auction-room {
+    padding-top: 0;
+    padding-bottom: 16px;
+  }
+  .identity {
+    margin: 16px 0;
+  }
+  .seat {
+    min-height: 35px;
+    padding: 4px 0;
+  }
+  .spotlight .attributes {
+    margin-bottom: 16px;
+  }
+  .market {
+    padding-block: 12px;
+  }
+  .bid-pad {
+    padding-block: 15px 19px;
+  }
+  .draft {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 880px) {
+  .auction-room {
+    grid-template-columns: 100%;
+    max-width: 680px;
+    gap: 14px;
+  }
+  .seats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+  }
+  .bench-title {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .auction-room {
+    padding-top: 0;
+  }
+  .auction-stage {
+    gap: 12px;
+  }
+  .draft,
+  .bid-pad,
+  .spotlight {
+    border-radius: 19px;
+    padding: 16px;
+  }
+  .spotlight {
+    padding-bottom: 0;
+  }
+  .lot-info span,
+  .market span {
+    font-size: 10px;
+  }
+  .identity {
+    gap: 13px;
+    margin: 18px 0;
+  }
+  .overall {
+    width: 25%;
+  }
+  .overall strong {
+    font-size: 11vw;
+  }
+  .overall span {
+    font-size: 10px;
+  }
+  .badges {
+    gap: 4px;
+  }
+  .badges b {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .badges span,
+  .bio p {
+    font-size: 12px;
+  }
+  .bio h1,
+  .bio h1.long-name {
+    font-size: clamp(24px, 7.5vw, 36px);
+    margin: 6px 0;
+  }
+  .spotlight .attributes {
+    gap: 3px;
+    margin-bottom: 16px;
+  }
+  .spotlight .attributes small {
+    font-size: 8px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .spotlight .attributes strong {
+    font-size: 15px;
+  }
+  .auction-room .spotlight .attributes div {
+    padding: 7px 0;
+    border-radius: 8px;
+  }
+  .market {
+    margin-inline: -16px;
+    padding: 12px 16px;
+  }
+  .market strong {
+    font-size: 34px;
+  }
+  .countdown {
+    gap: 6px;
+  }
+  .dial {
+    width: 65px;
+  }
+  .dial strong {
+    font-size: 24px;
+  }
+  .stamp {
+    min-height: 65px;
+    font-size: 19px;
+  }
+  .bid-pad {
+    padding-bottom: 19px;
+  }
+  .limits {
+    font-size: 12px;
+  }
+  .limits b {
+    font-size: 14px;
+    margin-left: 2px;
+  }
+  .raise-options,
+  .place-order {
+    gap: 7px;
+    margin-top: 12px;
+  }
+  .bid-pad button {
+    min-height: 46px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  .place-order button {
+    min-height: 57px;
+    font-size: 16px;
+  }
+  .place-order .hammer {
+    font-size: 20px;
+  }
+  .seats {
+    column-gap: 12px;
+  }
+  .seat {
+    grid-template-columns: 35px 1fr auto;
+    gap: 5px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .seat b {
+    font-size: 10px;
+  }
+  .seat strong {
+    font-size: 13px;
+  }
+  .draft-caption span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .market strong {
+    font-size: 29px;
+  }
+  .dial strong {
+    font-size: 22px;
+  }
+  .countdown span,
+  .pass-lot svg {
+    display: none;
+  }
+  .limits {
+    font-size: 11px;
+  }
+  .limits b {
+    font-size: 12px;
+  }
+  .place-order .hammer {
+    font-size: 17px;
+  }
+}
+.toggle-squad {
+  display: none;
+}
+@media (max-width: 880px) {
+  .toggle-squad {
+    display: flex;
+    background: var(--tint);
+    font-size: 12px;
+    min-height: 38px;
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .toggle-squad svg {
+    width: 15px;
+    transform: rotate(90deg);
+  }
+  .expanded .toggle-squad svg {
+    transform: rotate(-90deg);
+  }
+  .draft-title h2 {
+    font-size: 19px;
+  }
+  .draft-title > b {
+    margin-right: auto;
+    background: none;
+    font-size: 13px;
+  }
+  .draft:not(.expanded)
+    :is(.draft-caption, .bench-title, .seat > span:first-of-type) {
+    display: none;
+  }
+  .draft:not(.expanded) .seats {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 10px;
+  }
+  .draft:not(.expanded) .seat {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--tint);
+    border-radius: 8px;
+    min-height: 45px;
+    justify-content: center;
+    padding: 3px 0;
+    line-height: 1;
+  }
+  .draft:not(.expanded) .seat b {
+    padding: 3px 0;
+    width: 100%;
+    border-radius: 5px;
+  }
+  .draft:not(.expanded) .seat.fits:not(.taken) {
+    outline: 1.5px solid var(--highlight);
+  }
+  .draft:not(.expanded) .seat:nth-last-child(2) {
+    grid-column: 6;
+  }
+  .draft:not(.expanded) .seat:nth-last-child(-n + 2) {
+    outline: 1px dashed var(--dim);
+  }
+}
+@media (max-width: 600px) {
+  .draft {
+    padding: 10px 12px 12px;
+  }
+  .draft-title h2 {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .draft-title svg {
+    width: 19px;
+  }
+  .draft-title > b {
+    padding: 0;
+  }
+  .spotlight .attributes small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .spotlight .attributes small {
+    font-size: 9px;
+  }
+  .draft-title h2 {
+    font-size: 15px;
+  }
+  .draft-title h2 svg {
+    display: none;
+  }
+  .identity {
+    margin-block: 10px;
+  }
+  .spotlight .attributes {
+    margin-bottom: 10px;
+  }
+  .market {
+    padding-block: 7px;
+  }
+  .bid-pad {
+    padding: 10px 12px 14px;
+  }
+  .auction-stage {
+    gap: 8px;
+  }
+  .auction-room {
+    gap: 10px;
+  }
+}
