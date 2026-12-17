@@ -25,12 +25,15 @@ import {
   ListOrdered,
   Lock,
   History,
+  Bot,
 } from "lucide-react";
 import { useRoom, type Room } from "./useRoom";
 import {
   BUDGET,
   RAISES,
-  STARTER_RESERVE,
+  difficulties,
+  manager,
+  type Difficulty,
   eligible,
   limit,
   money,
@@ -50,7 +53,7 @@ import {
   footballGrade,
   type Shape,
 } from "./tactics";
-import { team, sides, other, type Mode, type Side, type Star } from "./types";
+import { sides, other, type Mode, type Side, type Star } from "./types";
 import { Match } from "./Match";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "./style.css";
@@ -147,7 +150,8 @@ function Home({
   r: Room;
 }) {
   const [input, setInput] = useState(""),
-    [copied, setCopied] = useState(false);
+    [copied, setCopied] = useState(false),
+    [difficulty, setDifficulty] = useState<Difficulty>("Medium");
   const wait = r.link === "waiting",
     err = r.link === "error";
   return (
@@ -194,6 +198,35 @@ function Home({
           </div>
         </div>
       </div>
+      <section className="panel room ai-room">
+        <div className="flex items-center gap-4">
+          <span className="badge">
+            <Bot />
+          </span>
+          <div>
+            <h2>Play with AI</h2>
+            <p>Build your XI against a computer manager.</p>
+          </div>
+        </div>
+        <div className="ai-choices" aria-label="AI difficulty">
+          {difficulties.map((d) => (
+            <button
+              key={d}
+              className="secondary"
+              aria-pressed={d === difficulty}
+              onClick={() => setDifficulty(d)}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+        <button
+          className="primary wide"
+          onClick={() => r.solo(mode, difficulty)}
+        >
+          Start Solo <ArrowRight />
+        </button>
+      </section>
       {!standalone && (
         <div className="rooms">
           <section className="panel room">
@@ -403,8 +436,8 @@ function Auction({ g, r }: LiveProps) {
           >
             <span>
               <i />
-              {team(s)}
-              {!r.isLocal && r.me === s ? " · You" : ""}
+              {manager(g, s)}
+              {!g.ai && !r.isLocal && r.me === s ? " · You" : ""}
             </span>
             <strong>{fmt(g.cash[s])}</strong>
             <p>
@@ -453,7 +486,10 @@ function Auction({ g, r }: LiveProps) {
         <Attributes p={p} />
         <div className="row price">
           <small>
-            {g.leader === null ? "Base price" : team(g.leader) + " leads"}
+            {g.leader === null
+              ? "Base price"
+              : manager(g, g.leader) +
+                (g.ai && g.leader === 0 ? " lead" : " leads")}
           </small>
           <motion.strong
             key={cur}
@@ -473,7 +509,7 @@ function Auction({ g, r }: LiveProps) {
               <Gavel size={44} />
             </motion.span>
             <h2>
-              {g.leader === null ? "Unsold" : "Sold to " + team(g.leader)}
+              {g.leader === null ? "Unsold" : "Sold to " + manager(g, g.leader)}
             </h2>
             {g.bid > 0 && fmt(cur)}
           </motion.div>
@@ -487,7 +523,7 @@ function Auction({ g, r }: LiveProps) {
               <div className="row">
                 <b>
                   <i />
-                  {r.isLocal ? team(s) : "Your bid"}
+                  {r.isLocal ? manager(g, s) : "Your bid"}
                 </b>
                 <small>Max {fmt(limit(g, s))}</small>
               </div>
@@ -540,13 +576,18 @@ function Auction({ g, r }: LiveProps) {
         })}
       </div>
       <p className="hint">
-        Reserve at least {fmt(STARTER_RESERVE)} per starter still needed after
-        each purchase. Next up ·{" "}
+        Bid limits account for the cheapest remaining starters. Next up ·{" "}
         {g.pool[g.index + 1] ? roster[g.pool[g.index + 1]].name : "Final lot"}
       </p>
       {show !== null && (
         <Modal
-          title={show === "history" ? "Auction history" : team(show) + " squad"}
+          title={
+            show === "history"
+              ? "Auction history"
+              : g.ai && show === 0
+                ? "Your squad"
+                : manager(g, show) + " squad"
+          }
           close={() => setShow(null)}
         >
           {!g.history.length && <p>No lots closed yet.</p>}
@@ -605,13 +646,13 @@ function Lineup({ g, r }: LiveProps) {
                   select(null);
                 }}
               >
-                {team(s)}
+                {manager(g, s)}
                 {g.ready[s] && <Check />}
               </button>
             ))}
           </div>
         ) : (
-          <h2>{team(side)} · XI</h2>
+          <h2>{manager(g, side)} · XI</h2>
         )}
         {football ? (
           <select
@@ -715,7 +756,11 @@ function Lineup({ g, r }: LiveProps) {
           }}
         >
           <Lock />
-          {locked ? "Waiting for opponent" : "Lock " + team(side) + " XI"}
+          {locked
+            ? "Waiting for opponent"
+            : g.ai
+              ? "Lock your XI"
+              : "Lock " + manager(g, side) + " XI"}
         </button>
       </div>
     </main>
@@ -770,8 +815,11 @@ function App() {
             <div className="flex gap-2 items-center">
               {g && (
                 <small className="mr-2 max-sm:hidden">
-                  {r.isLocal ? "Local" : r.room} · {mode}
-                  {!r.isLocal && (r.viaTabs ? " · Same browser" : " · WebRTC")}
+                  {g.ai ? "AI · " + g.ai : r.isLocal ? "Local" : r.room} ·{" "}
+                  {mode}
+                  {!g.ai &&
+                    !r.isLocal &&
+                    (r.viaTabs ? " · Same browser" : " · WebRTC")}
                 </small>
               )}
               <button
@@ -828,8 +876,8 @@ function App() {
                 [
                   "01 · Bring a rival",
                   standalone
-                    ? "Choose your sport and take turns bidding on this device."
-                    : "Host a room and send its link, or play on one screen. The host selects the sport. Keep both tabs open.",
+                    ? "Choose your sport and play against AI or take turns bidding on this device."
+                    : "Play against AI, host a room and send its link, or play on one screen. The host selects the sport. Keep both tabs open.",
                 ],
                 [
                   "02 · Win the auction",
@@ -839,9 +887,7 @@ function App() {
                 ],
                 [
                   "03 · Build your XI",
-                  "Keep at least " +
-                    money(mode, STARTER_RESERVE) +
-                    " for every starter still needed after a bid. Buy at least 11 players; short squads forfeit after 40 lots. Unsold players are never awarded for free.",
+                  "Bid limits reserve only the cheapest remaining opening prices for the starters you still need. Buy at least 11 players; short squads forfeit after 40 lots.",
                 ],
                 [
                   "04 · Set tactics",

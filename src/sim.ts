@@ -7,12 +7,11 @@ import {
   slots,
   zone,
 } from "./tactics";
-import { xi, type Game, type Football, type Cricket } from "./game";
+import { xi, manager, type Game, type Football, type Cricket } from "./game";
 import {
   random,
   range,
   other,
-  team,
   sides,
   clamp,
   type Pair,
@@ -65,12 +64,13 @@ export const simulate = (g: Game): Result => {
     const headline =
       winner === null
         ? "Both managers disqualified"
-        : team(winner) + " wins by forfeit";
+        : manager(g, winner) +
+          (g.ai && winner === 0 ? " win by forfeit" : " wins by forfeit");
     const report = sides
       .filter((s) => failed[s])
       .map(
         (s) =>
-          team(s) +
+          manager(g, s) +
           (g.squads[s].length < 11
             ? " failed to buy 11 players."
             : " did not lock their XI in time."),
@@ -221,11 +221,11 @@ function football(g: Game): Result {
   const margin = Math.abs(grades[0].control - grades[1].control);
   const analysis =
     grades[best].control >= grades[rival].control && margin > 2
-      ? "Midfield control gave " + team(best) + " more of the ball. "
+      ? "Midfield control gave " + manager(g, best) + " more of the ball. "
       : grades[best].defense > grades[rival].attack
-        ? team(best) +
+        ? manager(g, best) +
           "’s back line matched up well against the opposing attack. "
-        : team(best) +
+        : manager(g, best) +
           " created " +
           shots[best] +
           " shots with " +
@@ -234,7 +234,7 @@ function football(g: Game): Result {
   const report =
     winner === null
       ? "Neither side found a winner in 90 minutes. "
-      : team(best) +
+      : manager(g, best) +
         " scored " +
         goals[best] +
         " from " +
@@ -243,7 +243,10 @@ function football(g: Game): Result {
   return {
     events,
     winner,
-    headline: winner === null ? "Full-time draw" : team(winner) + " wins",
+    headline:
+      winner === null
+        ? "Full-time draw"
+        : manager(g, winner) + (g.ai && winner === 0 ? " win" : " wins"),
     scores: score(),
     star:
       [...points].sort((a, b) => b[1] - a[1])[0]?.[0] ?? teams[best][6].name,
@@ -252,7 +255,7 @@ function football(g: Game): Result {
       analysis +
       (winner !== null && xg[best] < xg[rival]
         ? "Finishing and goalkeeping overturned the chance deficit."
-        : team(best) +
+        : manager(g, best) +
           " put " +
           target[best] +
           " shots on target and made " +
@@ -292,7 +295,7 @@ function cricket(g: Game): Result {
     innings: Innings[] = [],
     points = new Map<string, number>();
   const toss =
-    team(g.toss) +
+    manager(g, g.toss) +
     " won the toss and chose to " +
     (first === g.toss ? "bat" : "bowl") +
     ".";
@@ -504,7 +507,11 @@ function cricket(g: Game): Result {
     scores,
     winner,
     headline:
-      winner === null ? "Match tied" : team(winner) + " wins by " + margin,
+      winner === null
+        ? "Match tied"
+        : manager(g, winner) +
+          (g.ai && winner === 0 ? " win by " : " wins by ") +
+          margin,
     star: [...points].sort((a, b) => b[1] - a[1])[0][0],
     report:
       g.pitch +
@@ -513,7 +520,7 @@ function cricket(g: Game): Result {
       " " +
       top.name +
       " led " +
-      team(best) +
+      manager(g, best) +
       " with " +
       top.runs +
       " off " +

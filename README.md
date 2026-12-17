@@ -4,11 +4,11 @@ A two-manager football and T20 auction game. React, TypeScript, Vite, Tailwind, 
 
 ## Play
 
-Choose Football or Cricket. Create Room opens a four-letter lobby. Send the invite link, or have the other manager type the room code. The host sets the sport. The clock starts when the second player connects. Keep both tabs open. Pass & Play puts both sets of controls on one device.
+Choose Football or Cricket. Play with AI offers Easy, Medium and Hard, works offline, and uses the same auction and match rules as multiplayer. Create Room opens a four-letter lobby. Send the invite link, or have the other manager type the room code. The host sets the sport. The clock starts when the second player connects. Keep both tabs open. Pass & Play puts both sets of controls on one device.
 
 - Each manager starts with 1,500 million (1.5 billion). Football uses dollars and cricket uses rupees. Opening prices vary from 20M to 110M by rating and raises are 10M, 25M or 50M.
 - Forty unique lots include five keepers. An opening bid can match the displayed price. The quick buttons add to the displayed price. A pass is binding for that lot. The host clock allows 15 seconds initially and 8 seconds after each bid.
-- Keep at least 60M per starter still needed after a purchase, or more if the cheapest remaining lots require it. Early finishers can buy up to two substitutes until both squads have 11. After 40 lots, a short squad forfeits; unsold players never join automatically.
+- Reserve only the cheapest remaining opening prices needed to fill the XI. There is no fixed per-slot minimum. Early finishers can buy up to two substitutes until both squads have 11. After 40 lots, a short squad forfeits; unsold players never join automatically.
 - Both managers share a 60-second tactics window. Swap two players by tapping or dragging. Changing formation optimizes fit again. The first eleven start. Both managers must lock their XI before timeout, otherwise the unconfirmed side forfeits.
 - In live play both players must agree to skip or rematch. Export the verdict as a PNG.
 

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   createGame,
   BUDGET,
-  STARTER_RESERVE,
   players,
   role,
   roster,
@@ -47,11 +46,7 @@ function draft(mode: Mode, n: number, passes = false) {
           game.end - 100,
         );
     }
-    for (const s of sides)
-      assert.ok(
-        game.cash[s] >=
-          STARTER_RESERVE * Math.max(0, 11 - game.squads[s].length),
-      );
+    for (const s of sides) assert.ok(game.cash[s] >= 0);
   }
   assert.equal(game.phase, passes ? "verdict" : "lineup");
   assert.equal(game.squads.flat().length, new Set(game.squads.flat()).size);
@@ -161,14 +156,20 @@ test("bid clock and reserve guard", () => {
   assert.equal(g.end, 20000);
   assert.equal(update(g, 1, { type: "bid", add: 50 }, 13000), g);
   assert.equal(update(g, 0, { type: "bid", add: 25 }, g.end).phase, "sold");
-  g.cash[0] = opening + 10 * STARTER_RESERVE + 10;
+  const reserve = g.pool
+    .slice(1)
+    .map((id) => roster[id].basePrice)
+    .sort((a, b) => a - b)
+    .slice(0, 10)
+    .reduce((a, b) => a + b, 0);
+  g.cash[0] = opening + reserve + 10;
   assert.equal(limit(g, 0), opening + 10);
   assert.equal(update(g, 0, { type: "bid", add: 25 }, 14000), g);
   g = update(g, 0, { type: "bid", add: 10 }, 14000);
   assert.equal(g.end, 22000);
   g = update(g, 1, { type: "pass" }, 14500);
   assert.equal(g.phase, "sold");
-  assert.equal(g.cash[0], 10 * STARTER_RESERVE);
+  assert.equal(g.cash[0], reserve);
 });
 test("formations and missing specialists change evaluations", () => {
   let g = draft("Football", 22);

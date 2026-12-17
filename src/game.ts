@@ -10,6 +10,7 @@ import {
 import {
   random,
   sides,
+  team,
   type Side,
   type Pair,
   type Mode,
@@ -28,7 +29,8 @@ export const roster: Record<string, Star> = Object.fromEntries(
 );
 export const role = (p: Star) => ("position" in p ? p.position : p.role);
 export const BUDGET = 1500;
-export const STARTER_RESERVE = 60;
+export const difficulties = ["Easy", "Medium", "Hard"] as const;
+export type Difficulty = (typeof difficulties)[number];
 export const RAISES = [10, 25, 50] as const;
 export const money = (m: Mode, n: number) =>
   (m === "Football" ? "$" : "₹") + n.toLocaleString("en-US") + "M";
@@ -61,11 +63,13 @@ export interface Game {
   pitch: Pitch;
   toss: Side;
   forfeit?: Pair<boolean>;
+  ai?: Difficulty;
 }
 export function createGame(
   mode: Mode,
   seed = crypto.getRandomValues(new Uint32Array(1))[0],
   now = Date.now(),
+  ai?: Difficulty,
 ): Game {
   const r = random(seed);
   function shuffle<T>(a: T[]) {
@@ -95,6 +99,7 @@ export function createGame(
   ).map((p) => p.id);
   return {
     mode,
+    ...(ai ? { ai } : {}),
     seed,
     phase: "auction",
     end: now + 15000,
@@ -113,6 +118,8 @@ export function createGame(
     toss: r() < 0.5 ? 0 : 1,
   };
 }
+export const manager = (g: Game, s: Side) =>
+  g.ai ? (s === 0 ? "You" : "AI · " + g.ai) : team(s);
 export const squad = (g: Game, s: Side) => g.squads[s].map((id) => roster[id]);
 export const xi = (g: Game, s: Side) => squad(g, s).slice(0, 11);
 export const price = (g: Game) => g.bid || roster[g.pool[g.index]].basePrice;
@@ -123,10 +130,7 @@ export function limit(g: Game, s: Side) {
     .map((id) => roster[id].basePrice)
     .sort((a, b) => a - b)
     .slice(0, needed);
-  const reserve = Math.max(
-    STARTER_RESERVE * needed,
-    cheapest.reduce((sum, p) => sum + p, 0),
-  );
+  const reserve = cheapest.reduce((sum, p) => sum + p, 0);
   return Math.max(0, g.cash[s] - reserve);
 }
 export function eligible(g: Game, s: Side) {
@@ -245,7 +249,7 @@ export function update(
     if (g.ready.every(Boolean)) finishPhase(g, now);
   } else if (g.phase === "verdict" && a.type === "rematch") {
     g.ready[s] = true;
-    if (g.ready.every(Boolean)) return createGame(g.mode, undefined, now);
+    if (g.ready.every(Boolean)) return createGame(g.mode, undefined, now, g.ai);
   } else return state;
   return g;
 }

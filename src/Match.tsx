@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { FastForward, Share2, Trophy, RotateCw, Radio } from "lucide-react";
 import { simulate, overs, type Result, type Innings } from "./sim";
-import { duration, xi, role, type Game } from "./game";
-import { clamp, sides, team } from "./types";
+import { duration, xi, role, manager, type Game } from "./game";
+import { clamp, sides } from "./types";
 import type { LiveProps } from "./main";
 
 async function share(g: Game, result: Result) {
@@ -31,7 +31,7 @@ async function share(g: Game, result: Result) {
   sides.forEach((s) => {
     const x = 55 + s * 520;
     text(
-      team(s) + "    " + result.scores[s],
+      manager(g, s) + "    " + result.scores[s],
       x,
       265,
       45,
@@ -66,11 +66,11 @@ async function share(g: Game, result: Result) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-function Card({ c }: { c: Innings }) {
+function Card({ c, g }: { c: Innings; g: Game }) {
   return (
     <details className="panel scorecard" open>
       <summary>
-        {team(c.side)} · {c.runs}/{c.wickets} ({overs(c.balls)} ov)
+        {manager(g, c.side)} · {c.runs}/{c.wickets} ({overs(c.balls)} ov)
       </summary>
       <table>
         <thead>
@@ -201,7 +201,7 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
             <div key={s} className={"side" + s}>
               <b>
                 <i />
-                {team(s)}
+                {manager(g, s)}
               </b>
               <strong>{last.score[s]}</strong>
               <p>{football ? g.shapes[s] : "T20"}</p>
@@ -246,7 +246,7 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
               <div key={s} className={"panel squad side" + s}>
                 <h3>
                   <i />
-                  {team(s)}
+                  {manager(g, s)}
                 </h3>
                 {xi(g, s).map((p) => (
                   <div key={p.id}>
@@ -261,7 +261,7 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
             ))}
           </div>
           {result.innings?.map((c) => (
-            <Card key={c.side} c={c} />
+            <Card key={c.side} c={c} g={g} />
           ))}
           <details className="mt-4">
             <summary>Match commentary</summary>

@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { Peer } from "peerjs";
 import { TabChannel, type Wire } from "./tabChannel";
-import { createGame, update, type Action, type Game } from "./game";
+import {
+  createGame,
+  update,
+  type Action,
+  type Game,
+  type Difficulty,
+} from "./game";
+import { aiMove, aiDelay } from "./ai";
 import { type Mode, type Side } from "./types";
 
 const roomFromURL = () =>
@@ -11,10 +18,11 @@ const code = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
-const prefix = "eleven-duel-v2-";
+const prefix = "eleven-duel-v3-";
 type Link =
   | "home"
   | "local"
+  | "ai"
   | "hosting"
   | "joining"
   | "waiting"
@@ -48,10 +56,12 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     offset = useRef(0),
     pause = useRef(0),
     guest = useRef(false),
-    ticket = useRef("");
+    ticket = useRef(""),
+    botDue = useRef(Infinity);
   function commit(next: Game) {
     if (current.current === next) return;
     current.current = next;
+    botDue.current = next.ai ? Date.now() + aiDelay(next.ai) : Infinity;
     setGame(next);
     if (!guest.current && connection.current?.open)
       connection.current.send({ kind: "state", game: next, time: Date.now() });
@@ -70,6 +80,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     connection.current = null;
     peer.current = null;
     current.current = null;
+    botDue.current = Infinity;
     setGame(null);
     setRoom("");
     setError("");
@@ -89,9 +100,14 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     setLink("local");
     commit(createGame(mode));
   }
+  function solo(mode: Mode, difficulty: Difficulty) {
+    home();
+    setLink("ai");
+    commit(createGame(mode, undefined, Date.now(), difficulty));
+  }
   function act(side: Side, action: Action) {
     const g = current.current;
-    if (!g || pause.current) return;
+    if (!g || pause.current || (g.ai && side !== 0)) return;
     if (guest.current) {
       if (connection.current?.open)
         connection.current.send({
@@ -105,7 +121,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     }
     let next = update(g, side, action);
     if (
-      link === "local" &&
+      (link === "local" || !!g.ai) &&
       (action.type === "skip" || action.type === "rematch") &&
       g.phase === next.phase
     )
@@ -357,7 +373,12 @@ export function useRoom(loadPeer = () => import("peerjs")) {
       if (!g || pause.current || g.phase === "verdict") return;
       const t = Date.now() + offset.current;
       setNow(t);
-      if (!guest.current && t >= g.end) commit(update(g, 0));
+      if (!guest.current && t >= g.end) commit(update(g, 0, undefined, t));
+      else if (g.ai && t >= botDue.current) {
+        botDue.current = Infinity;
+        const move = aiMove(g);
+        if (move) commit(update(g, 1, move, t));
+      }
     }, 100);
     return () => {
       window.removeEventListener("popstate", route);
@@ -375,6 +396,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     home,
     online,
     local,
+    solo,
     act,
     me: (guest.current ? 1 : 0) as Side,
     isLocal: link === "local",
