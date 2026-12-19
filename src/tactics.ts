@@ -27,7 +27,11 @@ export function fit(p: Football, r: string) {
   return p.position === "MID" || zone(r) === "MID" ? 0.65 : 0.5;
 }
 // Maximum-weight assignment across all starters and substitutes, memoized by occupied seats.
-export function arrange(players: Star[], shape: Shape): Star[] {
+export function arrange(
+  players: Star[],
+  shape: Shape,
+  pitch: Pitch = "Batting Paradise",
+): Star[] {
   if ("role" in players[0]) {
     const pool = players as Cricket[];
     const order = (list: Cricket[]) =>
@@ -42,7 +46,7 @@ export function arrange(players: Star[], shape: Shape): Star[] {
     function choose(i: number, picked: Cricket[]) {
       if (picked.length === 11) {
         const lineup = order(picked);
-        const value = cricketGrade(lineup, "Batting Paradise").strength;
+        const value = cricketGrade(lineup, pitch).strength;
         if (value > score) {
           score = value;
           best = lineup;
@@ -225,12 +229,20 @@ export function cricketGrade(xi: Cricket[], pitch: Pitch) {
     .slice(0, 5);
   while (bestBowling.length < 5) bestBowling.push(35);
   const bowling = average(bestBowling);
+  const conditions =
+    pitch === "Batting Paradise"
+      ? Math.min(3, xi.slice(0, 7).filter((p) => p.strikeRate >= 150).length) *
+        0.4
+      : Math.min(3, favoured) * 0.4;
   const strength =
     0.5 * rating +
     0.2 * batting +
     0.2 * bowling +
     0.1 * Math.min(batting, bowling) -
-    (wk ? 0 : 7);
+    (wk ? 0 : 7) +
+    conditions +
+    (mix ? 0.35 : 0) +
+    (death ? 0.55 : 0);
   return {
     rating,
     batting,
@@ -248,6 +260,10 @@ export function cricketGrade(xi: Cricket[], pitch: Pitch) {
         batting.toFixed(1) +
         " · Bowling " +
         bowling.toFixed(1),
+      pitch +
+        " adds " +
+        conditions.toFixed(1) +
+        " strength. Left-right variety adds 0.35 and a death specialist adds 0.55 when present.",
       wk
         ? "Specialist keeper behind the stumps."
         : "No keeper. More byes and fewer catches.",

@@ -60,6 +60,8 @@ import {
   type Shape,
 } from "./tactics";
 import { sides, other, type Mode, type Side, type Star } from "./types";
+import { Challenge } from "./Challenge";
+import { floors, ceilings } from "./market";
 import { Match } from "./Match";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "./style.css";
@@ -172,6 +174,15 @@ function Home({
                 </button>
               ))}
             </div>
+            <p className="level-tip">
+              {difficulty === "Impossible"
+                ? "11 pairs. Set the price. The bot can pay 50M more or leave you the deal. You get the smallest purse that can win. One wrong offer ends your winning path. No timer."
+                : difficulty === "Hard"
+                  ? "Targets scarce roles, jumps bids and optimises the final XI."
+                  : difficulty === "Medium"
+                    ? "Builds a balanced XI and fights for stars."
+                    : "A relaxed rival that sometimes lets bargains slip."}
+            </p>
             <button
               className="primary wide"
               onClick={() => r.solo(mode, difficulty)}
@@ -335,6 +346,9 @@ function DraftBoard({
   const football = g.mode === "Football";
   const roles = naturalRoles(roster[g.pool[g.index]]);
   const total = g.squads[side].length;
+  const reserves = g.history.filter(
+    (sale) => sale.owner === side && sale.reserve,
+  ).length;
   const lines = football
     ? [[8, 9, 10], [6, 5, 7], [1, 2, 3, 4], [0]]
     : [[0], [1, 2, 3, 4], [5, 6], [7, 8, 9, 10]];
@@ -420,6 +434,12 @@ function DraftBoard({
           </div>
         ))}
       </div>
+      {reserves > 0 && (
+        <p className="reserve-note">
+          {reserves} reserve{reserves > 1 ? "s" : ""} signed at{" "}
+          {money(g.mode, 20)} each for missed targets.
+        </p>
+      )}
       {missing && (
         <p className="misplaced">
           Amber marks a player outside their usual role.
@@ -447,15 +467,23 @@ function BidControls({ r, g, side }: LiveProps & { side: Side }) {
       ? "Passed"
       : g.leader === side
         ? "Bid placed"
-        : g.squads[side].length >= 13
-          ? "Squad full"
+        : g.squads[side].length >= ceilings[g.round - 1]
+          ? "Window full"
           : !eligible(g, side)
             ? "Budget reserved"
             : "";
   return (
     <section className="bid-pad" aria-label="Bid controls">
       <div className="row limits">
-        <b>Quick bid</b>
+        <b>
+          {g.leader === side
+            ? "You lead"
+            : g.leader !== null
+              ? "Rival leads"
+              : g.folded[other(side)]
+                ? "Rival passed"
+                : "Quick bid"}
+        </b>
         <span>
           Max bid <b>{fmt(cap)}</b>
         </span>
@@ -532,6 +560,7 @@ function Auction({ g, r }: LiveProps) {
             <span>
               <i />
               <span className="stage-name">{g.stage} ·</span> Lot {g.index + 1}
+              /33
             </span>
             <div className="rival-purse">
               <Wallet aria-hidden="true" />
@@ -564,6 +593,23 @@ function Auction({ g, r }: LiveProps) {
               </h1>
               <p>{desc.filter(Boolean).join(" · ")}</p>
             </div>
+          </div>
+          <div className="window-note">
+            <b>Window {g.round}/3</b>
+            <span>
+              {Math.max(0, floors[g.round - 1] - g.squads[side].length) > 0
+                ? "Sign " +
+                  (floors[g.round - 1] - g.squads[side].length) +
+                  " by lot " +
+                  g.round * 11 +
+                  " to avoid reserves"
+                : "Target met · " +
+                  g.squads[side].length +
+                  "/" +
+                  ceilings[g.round - 1] +
+                  " signed"}
+            </span>
+            {!football && <strong>{g.pitch}</strong>}
           </div>
           <Attributes p={p} />
           <div className="row market">
@@ -644,9 +690,9 @@ function Lineup({ g, r }: LiveProps) {
     football = g.mode === "Football",
     positions = slots(g.shapes[side]),
     locked = g.ready[side];
-  const notes = football
-    ? footballGrade(list.slice(0, 11) as Football[], g.shapes[side]).notes
-    : cricketGrade(list.slice(0, 11) as Cricket[], g.pitch).notes;
+  const { strength, notes } = football
+    ? footballGrade(list.slice(0, 11) as Football[], g.shapes[side])
+    : cricketGrade(list.slice(0, 11) as Cricket[], g.pitch);
   function swap(a: number, b: number) {
     if (!locked && a !== b) r.act(side, { type: "swap", a, b });
     select(null);
@@ -678,7 +724,7 @@ function Lineup({ g, r }: LiveProps) {
             ))}
           </div>
         ) : (
-          <h2>{manager(g, side)} · XI</h2>
+          <h2>Your XI</h2>
         )}
         {football ? (
           <select
@@ -699,6 +745,7 @@ function Lineup({ g, r }: LiveProps) {
         )}
       </div>
       <p>
+        <strong>Strength {strength.toFixed(2)} · </strong>
         {locked
           ? "Lineup locked. Waiting for the other manager."
           : "Tap two players to swap. Lock your XI before time runs out."}
@@ -921,7 +968,11 @@ function App() {
           ) : g.phase === "lineup" ? (
             <Lineup g={g} r={r} />
           ) : g.phase === "auction" || g.phase === "sold" ? (
-            <Auction g={g} r={r} />
+            g.challenge ? (
+              <Challenge key={g.index} g={g} r={r} />
+            ) : (
+              <Auction g={g} r={r} />
+            )
           ) : (
             <Match g={g} r={r} leave={leave} />
           )}
@@ -944,7 +995,11 @@ function App() {
                 ],
                 [
                   "03 · Build your XI",
-                  "Bid limits reserve only the cheapest remaining opening prices for the starters you still need. Buy at least 11 players. After 40 lots, unsold players return once. Fresh wildcards then arrive in batches of up to 12. Only unsold players return after the database runs out. Short squads forfeit only if they can no longer afford to finish.",
+                  "Three windows of 11 unique lots. Sign 3, 7 and 11 players in total by each deadline. Each missing starter costs 20M and brings in a low-rated reserve. You can hold at most 5, 9 and 13 players respectively. The bid limit protects your reserve money.",
+                ],
+                [
+                  "Impossible · Perfect auction",
+                  "Set a price for each of 11 pairs. The bot can pay 50M more or let you buy. The other player signs free. The lineups are fixed. You start with the minimum purse that can force a win. The bot checks all 2,048 lineups. Every offer must keep a win possible against both replies. Retry the same draw to correct a mistake.",
                 ],
                 [
                   "04 · Set tactics",

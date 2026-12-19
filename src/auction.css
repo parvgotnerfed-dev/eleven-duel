@@ -1050,3 +1050,394 @@
     padding: 2px 8px;
   }
 }
+.levels button:last-child {
+  flex: 1.38;
+}
+.level-tip {
+  font-size: 13px;
+  text-align: left;
+}
+.window-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 610;
+  margin-bottom: 12px;
+  color: var(--dim);
+}
+.window-note b {
+  color: var(--highlight);
+}
+.window-note strong {
+  margin-left: auto;
+  color: var(--highlight);
+}
+.challenge {
+  padding: 8px 0 36px;
+  font-variant-numeric: tabular-nums;
+}
+.duel-top,
+.scout h4,
+.purses {
+  font: 800 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.duel-top span:first-child {
+  color: var(--deep);
+}
+.duel-progress {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 20px;
+}
+.duel-progress i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dim) 22%, transparent);
+}
+.duel-progress .hit {
+  background: var(--deep);
+}
+.duel-progress .current {
+  background: #eda72b;
+}
+.duel-progress .miss {
+  background: #e05378;
+}
+.duel-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(295px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.duel-left {
+  display: grid;
+  gap: 18px;
+}
+.challenge .panel,
+.run-summary {
+  padding: 20px;
+}
+.pair-stage {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 36%, var(--paper)),
+    var(--paper)
+  );
+}
+.pair-stage > .row {
+  font-size: 14px;
+  font-weight: 730;
+}
+.pair-stage > .row strong {
+  background: var(--accent);
+  color: #211c39;
+  border-radius: 9px;
+  padding: 5px 12px;
+}
+.pair-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  animation: reveal-lot 0.22s ease-out;
+  margin-top: 16px;
+}
+.pair-card {
+  padding: 18px 10px;
+  text-align: center;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--paper) 87%, transparent);
+  min-width: 0;
+}
+.pair-card small {
+  color: var(--deep);
+}
+.pair-card .overall {
+  margin: 10px auto 16px;
+  width: 94px;
+}
+.pair-card .overall strong {
+  font-size: 46px;
+}
+.pair-card:nth-child(2) .overall:after {
+  background: linear-gradient(140deg, #b9b4d1, #eceef6 52%, #cac6e3 53%);
+}
+.pair-card h2 {
+  margin-bottom: 8px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pair-card p {
+  font-size: 13px;
+}
+.purses {
+  color: var(--dim);
+}
+.purses strong {
+  display: block;
+  margin-top: 3px;
+  font:
+    880 25px Inter,
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--text, #211c39);
+}
+.purses div:last-child {
+  text-align: right;
+}
+.range-row {
+  margin: 14px 0;
+  gap: 16px;
+}
+.range-row input {
+  appearance: auto;
+  accent-color: var(--deep);
+  padding: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  background: none;
+  border: 0;
+}
+.offer-pad button.primary {
+  font-size: 21px;
+  min-height: 55px;
+}
+.offer-pad p {
+  font-size: 13px;
+  text-align: center;
+  margin-top: 10px;
+}
+.response {
+  padding: 24px 0;
+  text-align: center;
+}
+.response b {
+  font-size: 20px;
+  color: var(--deep);
+}
+.scout h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.scout h3 svg {
+  color: var(--deep);
+}
+.scout p,
+.run-summary p {
+  margin-top: 8px;
+}
+.scout h4 {
+  margin: 24px 0 14px;
+  color: var(--dim);
+}
+.gaps > div {
+  display: grid;
+  grid-template-columns: 92px 1fr 32px;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 730;
+}
+.gaps b {
+  text-align: right;
+}
+.gaps i,
+.gaps > div > div {
+  display: block;
+  height: 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dim) 14%, transparent);
+}
+.gaps i {
+  background: var(--accent);
+}
+.scout details {
+  margin-top: 20px;
+  font-size: 13px;
+}
+.scout details .row {
+  margin-top: 7px;
+}
+.run-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 16px 0;
+}
+.run-summary button {
+  flex: none;
+}
+.scout .run-summary {
+  padding: 0;
+  display: grid;
+  border: none;
+  box-shadow: none;
+}
+.scout .run-summary h3 {
+  font-size: 16px;
+  color: var(--deep);
+}
+@media (max-width: 800px) {
+  .duel-layout {
+    grid-template-columns: 100%;
+    gap: 16px;
+  }
+  .duel-left {
+    gap: 14px;
+  }
+  .challenge .panel {
+    padding: 14px;
+  }
+  .pair-cards {
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .pair-card {
+    padding: 12px 5px;
+  }
+  .pair-card h2 {
+    font-size: 18px;
+  }
+  .pair-card .overall {
+    width: 70px;
+    margin: 9px auto;
+  }
+  .pair-card .overall strong {
+    font-size: 34px;
+  }
+  .pair-card .overall span {
+    font-size: 10px;
+  }
+  .pair-card small,
+  .duel-top,
+  .purses {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+  .pair-card p,
+  .offer-pad p,
+  .pair-stage > .row {
+    font-size: 12px;
+  }
+  .duel-progress {
+    margin: 8px 0 12px;
+  }
+  .purses strong {
+    font-size: 21px;
+  }
+  .range-row {
+    margin: 9px 0;
+  }
+  .offer-pad button.primary {
+    min-height: 46px;
+  }
+  .run-summary {
+    display: grid;
+  }
+}
+@media (max-width: 600px) {
+  .levels button {
+    font-size: clamp(11px, 3.1vw, 13px);
+  }
+  .levels button:last-child {
+    flex: 1.5;
+  }
+  .window-note {
+    font-size: 11px;
+    gap: 4px 7px;
+    margin-bottom: 9px;
+  }
+  .window-note strong {
+    margin-left: 0;
+  }
+  .level-tip {
+    font-size: 12px;
+  }
+}
+@media (min-width: 801px) and (max-height: 800px) {
+  .challenge {
+    padding-top: 0;
+  }
+  .challenge .panel {
+    padding: 16px;
+  }
+  .duel-progress {
+    margin: 9px 0 12px;
+  }
+  .pair-card {
+    padding: 12px 6px;
+  }
+  .pair-card .overall {
+    width: 80px;
+    margin: 8px auto 10px;
+  }
+  .pair-card .overall strong {
+    font-size: 39px;
+  }
+  .range-row {
+    margin: 10px 0;
+  }
+}
+@media (min-width: 901px) and (max-height: 760px) {
+  .auction-stage {
+    gap: 10px;
+  }
+  .auction-room .overall {
+    width: 94px;
+  }
+  .auction-room .overall strong {
+    font-size: 46px;
+  }
+  .auction-room .identity {
+    margin: 10px 0;
+  }
+  .auction-room .market {
+    padding-block: 10px;
+  }
+  .auction-room .bid-pad {
+    padding-block: 12px 15px;
+  }
+  .auction-room .raise-options button {
+    min-height: 54px;
+  }
+  .auction-room .place-order button {
+    min-height: 59px;
+  }
+  .auction-room .pitch {
+    padding-block: 8px;
+  }
+  .auction-room .jersey {
+    width: 52px;
+  }
+}
+.draft .reserve-note {
+  font-size: 12px;
+  color: var(--warn);
+  font-weight: 670;
+}
+.deal-book {
+  margin: 16px auto;
+}
+.deal-book .row {
+  font-size: 13px;
+  padding: 7px 0;
+  justify-content: start;
+}
+.deal-book .row b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.deal-book h3 {
+  margin: 16px 0 4px;
+}
+.deal-book .row small {
+  color: var(--deep);
+}

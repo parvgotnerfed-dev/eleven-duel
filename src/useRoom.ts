@@ -3,6 +3,7 @@ import type { Peer } from "peerjs";
 import { TabChannel, type Wire } from "./tabChannel";
 import {
   createGame,
+  publicGame,
   update,
   type Action,
   type Game,
@@ -19,7 +20,7 @@ const code = () =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
 // Both peers simulate locally. Keep older scoring rules out of new rooms.
-const prefix = "eleven-duel-v6-";
+const prefix = "eleven-duel-v7-";
 type Link =
   | "home"
   | "local"
@@ -39,6 +40,7 @@ type Packet =
       phase: string;
       index: number;
       round: number;
+      revision: number;
       action: Action;
     }
   | { kind: "busy" };
@@ -72,7 +74,11 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     botDue.current = next.ai ? Date.now() + aiDelay(next.ai) : Infinity;
     setGame(next);
     if (!guest.current && connection.current?.open)
-      connection.current.send({ kind: "state", game: next, time: Date.now() });
+      connection.current.send({
+        kind: "state",
+        game: publicGame(next),
+        time: Date.now(),
+      });
   }
   function clearTabs() {
     candidate.current?.close();
@@ -124,6 +130,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
           phase: g.phase,
           index: g.index,
           round: g.round,
+          revision: g.revision,
           action,
         });
       return;
@@ -256,6 +263,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
               packet.phase === g.phase &&
               packet.index === g.index &&
               packet.round === g.round &&
+              (g.phase !== "auction" || packet.revision === g.revision) &&
               packet.action
             )
               commit(update(g, 1, packet.action));
@@ -383,7 +391,8 @@ export function useRoom(loadPeer = () => import("peerjs")) {
       if (!g || pause.current || g.phase === "verdict") return;
       const t = Date.now() + offset.current;
       setNow(t);
-      if (!guest.current && t >= g.end) commit(update(g, 0, undefined, t));
+      if (!guest.current && g.end > 0 && t >= g.end)
+        commit(update(g, 0, undefined, t));
       else if (g.ai && t >= botDue.current) {
         botDue.current = Infinity;
         const move = aiMove(g);

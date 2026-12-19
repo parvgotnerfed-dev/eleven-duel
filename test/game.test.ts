@@ -66,19 +66,19 @@ function draft(mode: Mode, n: number) {
 for (const m of modes) {
   test(m + " roster and balanced pool", () => {
     const all = players[m];
-    assert.ok(all.length >= 150);
+    assert.ok(all.length >= 360);
     assert.equal(new Set(all.map((p) => p.name)).size, all.length);
     assert.ok(
       all.every((p) => p.overall >= 74 && p.overall <= 98 && p.basePrice >= 20),
     );
     const g = createGame(m);
-    assert.equal(new Set([...g.pool, ...g.wildcards]).size, all.length);
-    assert.equal(g.pool.length, 40);
+    assert.equal(new Set([...g.pool, ...g.reserves]).size, all.length);
+    assert.equal(g.pool.length, 33);
     assert.equal(
       g.pool
-        .slice(0, 40)
+        .slice(0, 33)
         .filter((id) => ["GK", "WK"].includes(role(roster[id]))).length,
-      5,
+      3,
     );
   });
   test(m + " passes, deadlines, lineup, skip and rematch", () => {
@@ -160,11 +160,7 @@ test("bid clock and reserve guard", () => {
   assert.equal(g.end, 20000);
   assert.equal(update(g, 1, { type: "bid", add: 50 }, 13000), g);
   assert.equal(update(g, 0, { type: "bid", add: 25 }, g.end).phase, "sold");
-  const reserve = [...g.pool.slice(1), ...g.wildcards]
-    .map((id) => roster[id].basePrice)
-    .sort((a, b) => a - b)
-    .slice(0, 10)
-    .reduce((a, b) => a + b, 0);
+  const reserve = 10 * 20;
   g.cash[0] = opening + reserve + 10;
   assert.equal(limit(g, 0), opening + 10);
   assert.equal(update(g, 0, { type: "bid", add: 25 }, 14000), g);
@@ -253,44 +249,29 @@ test("balanced cricket XI beats a lone elite bowler on team strength and always 
 });
 
 for (const mode of modes) {
-  test(mode + " unlimited re-auctions recycle only unsold lots", () => {
-    let g = createGame(mode, 5, 0);
-    const original = [...g.pool];
-    const opening = price(g);
-    g = update(g, 0, { type: "bid", add: 0 }, 1);
-    g = update(g, 1, { type: "pass" }, 2);
-    assert.equal(g.cash[0], BUDGET - opening);
-    const bought = original[0];
-    // Let every remaining lot go unsold, even beyond the old 40-lot cap.
-    while (g.round === 1) g = update(g, 0, undefined, g.end);
-    assert.equal(g.phase, "auction");
-    assert.equal(g.round, 2);
-    assert.equal(g.index, 0);
-    assert.deepEqual(g.pool, original.slice(1));
-    assert.ok(!g.pool.includes(bought));
-    assert.equal(g.squads[0].length, 1);
-    const returned = g.pool[0];
-    g = update(g, 1, { type: "bid", add: 0 }, g.end - 100);
-    g = update(g, 0, { type: "pass" }, g.end - 50);
-    while (g.round === 2) g = update(g, 0, undefined, g.end);
-    assert.equal(g.stage, "Wildcards");
-    const seen = new Set(original);
-    while (g.stage === "Wildcards") {
-      assert.ok(g.pool.length > 0 && g.pool.length <= 12);
-      for (const id of g.pool) {
-        assert.ok(!seen.has(id));
-        seen.add(id);
-      }
-      const round = g.round;
-      while (g.round === round) g = update(g, 0, undefined, g.end);
-    }
-    assert.equal(seen.size, players[mode].length);
-    assert.equal(g.stage, "Unsold");
-    assert.equal(g.pool.length, seen.size - 2);
-    assert.ok(!g.pool.includes(bought) && !g.pool.includes(returned));
-    assert.deepEqual(g.squads, [[bought], [returned]]);
-    assert.equal(new Set(g.pool).size, g.pool.length);
-  });
+  test(
+    mode + " skipping all lots costs reserves and ends after three windows",
+    () => {
+      let g = createGame(mode, 5, 0);
+      const original = [...g.pool];
+      let steps = 0;
+      while (g.phase !== "lineup" && steps++ < 70)
+        g = update(g, 0, undefined, g.end);
+      assert.equal(g.phase, "lineup");
+      assert.deepEqual(g.cash, [1280, 1280]);
+      assert.deepEqual(
+        g.history.filter((x) => !x.reserve).map((x) => x.id),
+        original,
+      );
+      assert.ok(
+        g.squads
+          .flat()
+          .every((id) => !original.includes(id) && roster[id].overall < 85),
+      );
+      assert.equal(new Set(g.squads.flat()).size, 22);
+      assert.equal(g.history.filter((x) => x.reserve).length, 22);
+    },
+  );
 }
 
 test("the squad tracker distinguishes missing fullbacks and counts versatile players once", () => {

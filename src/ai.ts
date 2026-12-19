@@ -1,11 +1,11 @@
 import {
   eligible,
+  groups,
   limit,
   price,
   role,
   roster,
   squad,
-  xi,
   type Action,
   type Difficulty,
   type Game,
@@ -14,173 +14,146 @@ import {
 } from "./game";
 import {
   arrange,
-  fit,
   footballGrade,
   cricketGrade,
   formations,
-  slots,
   battingSkill,
   bowlingSkill,
   type Shape,
 } from "./tactics";
-import { random } from "./types";
+import { clamp, random, type Star } from "./types";
+import { floors, ceilings, naturalRoles } from "./market";
 
 export const aiDelay = (difficulty: Difficulty) =>
-  ({ Easy: 1250, Medium: 850, Hard: 550 })[difficulty];
+  ({ Easy: 1050, Medium: 750, Hard: 550, Impossible: Infinity })[difficulty];
 
-export function aiMove(g: Game): Action | null {
-  if (!g.ai) return null;
-  const level = g.ai;
-  if (g.phase === "lineup" && !g.ready[1]) {
-    if (g.mode === "Football" && level === "Hard") {
-      const players = squad(g, 1);
-      let shape = g.shapes[1];
-      let best = footballGrade(xi(g, 1) as Football[], shape).strength;
-      for (const candidate of Object.keys(formations) as Shape[]) {
-        const lineup = arrange(players, candidate).slice(0, 11) as Football[];
-        const strength = footballGrade(lineup, candidate).strength;
-        if (strength > best + 0.01) {
-          shape = candidate;
-          best = strength;
-        }
-      }
-      if (shape !== g.shapes[1]) return { type: "shape", value: shape };
-    }
-    if (g.mode === "Cricket" && level === "Hard") {
-      const order = squad(g, 1) as Cricket[];
-      let best = cricketGrade(order.slice(0, 11), g.pitch).strength;
-      let move: Action | null = null;
-      for (let a = 0; a < 11; a++) {
-        for (let b = a + 1; b < order.length; b++) {
-          const candidate = [...order];
-          [candidate[a], candidate[b]] = [candidate[b], candidate[a]];
-          const strength = cricketGrade(
-            candidate.slice(0, 11),
-            g.pitch,
-          ).strength;
-          if (strength > best + 0.1) {
-            best = strength;
-            move = { type: "swap", a, b };
-          }
-        }
-      }
-      if (move) return move;
-    }
-    return { type: "ready" };
-  }
-  if (g.phase !== "auction" || g.leader === 1 || !eligible(g, 1)) return null;
-
-  const p = roster[g.pool[g.index]];
-  const mine = squad(g, 1);
-  const missing = Math.max(0, 11 - mine.length);
-  const remaining = g.pool.length - g.index;
-  const rng = random(
-    (g.seed ^
-      Math.imul(g.index + 1, 0x9e3779b9) ^
-      Math.imul(g.round - 1, 0x85ebca6b)) >>>
-      0,
-  );
-  const roll = rng();
-  const count = mine.filter((q) => role(q) === role(p)).length;
-  const desired: Record<string, number> =
+// Search formations, then improve the actual match grade by swapping in the
+// bench or moving a player. Every accepted move must strictly improve it.
+function lineup(g: Game): Action {
+  const players = squad(g, 1);
+  const grade = (order: Star[], shape: Shape) =>
     g.mode === "Football"
-      ? { GK: 1, DEF: 4, MID: 3, FWD: 3 }
-      : { WK: 1, BAT: 4, AR: 2, BOWL: 4 };
-  const need = count < desired[role(p)];
-  const keeper = ["GK", "WK"].includes(role(p));
-  const scarce = g.pool
-    .slice(g.index + 1)
-    .filter((id) => role(roster[id]) === role(p)).length;
-  const urgent = missing > 0 && (g.round > 1 || remaining <= missing * 2 + 2);
-  const essential = keeper && count === 0;
-  const pacing = g.cash[1] / Math.max(1, missing);
-  let rating = p.overall;
-  let bonus = need ? 20 : -35;
-  if (level === "Hard") {
-    if ("position" in p) {
-      const natural = slots(g.shapes[1]).filter((r) => fit(p, r) >= 0.93);
-      const uncovered = natural.filter(
-        (r) => !mine.some((q) => "position" in q && fit(q, r) >= 0.93),
-      );
-      bonus += uncovered.length ? 20 : -8;
-    } else {
-      const batting = mine.filter(
-        (q) => "role" in q && q.role !== "BOWL",
-      ).length;
-      const bowling = mine.filter(
-        (q) => "bowlingType" in q && q.bowlingType !== "None",
-      ).length;
-      if (p.role !== "BOWL" && batting < 6) bonus += 14;
-      if (p.bowlingType !== "None" && bowling < 5) bonus += 20;
-      rating =
-        0.78 * p.overall +
-        0.22 *
-          (p.role === "BOWL" ? bowlingSkill(p) : battingSkill(p as Cricket));
+      ? footballGrade(order.slice(0, 11) as Football[], shape).strength
+      : cricketGrade(order.slice(0, 11) as Cricket[], g.pitch).strength;
+  let best = grade(players, g.shapes[1]),
+    move: Action = { type: "ready" };
+  if (g.ai === "Easy") return move;
+  if (g.mode === "Football" && g.ai === "Hard") {
+    for (const shape of Object.keys(formations) as Shape[]) {
+      if (shape === g.shapes[1]) continue;
+      const v = grade(arrange(players, shape), shape);
+      if (v > best + 0.001) {
+        best = v;
+        move = { type: "shape", value: shape };
+      }
     }
   }
-  if (essential) bonus += scarce <= 1 ? 75 : 35;
-  // Stronger managers wait for better role fits when there are enough lots left.
-  if (
-    level === "Hard" &&
-    missing &&
-    !urgent &&
-    !essential &&
-    remaining > missing * 2.35 &&
-    scarce > desired[role(p)] - count &&
-    p.overall < (g.mode === "Cricket" ? 92 : 90)
-  )
-    return { type: "pass" };
-  if (
-    level === "Hard" &&
-    missing &&
-    !urgent &&
-    !need &&
-    !essential &&
-    remaining > missing * 2
-  )
-    return { type: "pass" };
-  if (keeper && count >= 1 && !urgent) return { type: "pass" };
-  if (
-    !missing &&
-    (level === "Easy" ||
-      (!need &&
-        p.overall <=
-          Math.min(
-            ...mine.filter((q) => role(q) === role(p)).map((q) => q.overall),
-          )))
-  )
-    return { type: "pass" };
-
-  // All levels obey the same auction rules. Difficulty changes valuations, role awareness and pacing.
-  const noise =
-    (roll - 0.5) * (level === "Easy" ? 100 : level === "Medium" ? 45 : 16);
-  const value =
-    80 +
-    (rating - 82) * (level === "Hard" ? 7 : level === "Medium" ? 5 : 2.5) +
-    bonus * (level === "Easy" ? 0.5 : 1) +
-    noise;
-  const spendingCap =
-    pacing * (urgent ? 1.45 : essential ? 1.7 : level === "Hard" ? 1.32 : 1.15);
-  const cap = Math.min(
-    limit(g, 1),
-    Math.max(p.basePrice, Math.min(spendingCap, value + (urgent ? 55 : 0))),
-  );
-  const add = g.bid ? 10 : 0;
-  if (
-    !urgent &&
-    !essential &&
-    missing > 0 &&
-    !need &&
-    roll < (level === "Easy" ? 0.35 : 0.8)
-  )
-    return { type: "pass" };
-  if (!urgent && !essential && level === "Easy" && roll < 0.18)
-    return { type: "pass" };
-  if (price(g) + add <= cap) {
-    // Hard sometimes makes a decisive raise on high value targets; no extra money or special auction privileges.
-    if (level === "Hard" && g.bid && roll > 0.96 && price(g) + 25 <= cap)
-      return { type: "bid", add: 25 };
-    return { type: "bid", add };
+  if (g.ai === "Hard") {
+    for (let a = 0; a < 11; a++)
+      for (let b = a + 1; b < players.length; b++) {
+        const alt = [...players];
+        [alt[a], alt[b]] = [alt[b], alt[a]];
+        const v = grade(alt, g.shapes[1]);
+        if (v > best + 0.001) {
+          best = v;
+          move = { type: "swap", a, b };
+        }
+      }
   }
-  return { type: "pass" };
+  return move;
+}
+
+function value(g: Game, p: Star) {
+  const hard = g.ai === "Hard",
+    easy = g.ai === "Easy";
+  const mine = squad(g, 1),
+    remaining = 11 - (g.index % 11);
+  const shortage = Math.max(0, floors[g.round - 1] - mine.length);
+  const urgent = shortage > 0 && remaining <= shortage + 1;
+  const open = groups(g, 1).flatMap((l) => l.open);
+  const fits = naturalRoles(p).some((r) => open.includes(r));
+  const same = mine.filter((q) => role(q) === role(p));
+  const upgrade = p.overall - Math.min(...same.map((q) => q.overall), 99);
+  const rng = random((g.seed ^ Math.imul(g.index + 1, 0x9e3779b9)) >>> 0);
+  const keeper = role(p) === "GK" || role(p) === "WK";
+  const rngValue = rng();
+  if (!urgent && easy && rngValue < 0.23) return 0;
+  if (!urgent && !fits && ((keeper && same.length > 0) || upgrade < 2) && !easy)
+    return 0;
+  if (!urgent && mine.length >= 11 && !fits && upgrade < 3) return 0;
+  let quality = p.overall;
+  if (hard) {
+    if ("position" in p) {
+      const links = (mine as Football[]).filter(
+        (q) => q.clubOrEra === p.clubOrEra || q.nation === p.nation,
+      ).length;
+      quality += Math.min(2, links * 0.7) + (p.workRate === "High" ? 0.7 : 0);
+    } else {
+      const suited =
+        (g.pitch === "Green Seamer" && p.bowlingType === "Pace") ||
+        (g.pitch === "Dusty Turner" && p.bowlingType === "Spin") ||
+        (g.pitch === "Batting Paradise" && p.strikeRate >= 150);
+      const skill =
+        p.role === "BOWL"
+          ? bowlingSkill(p)
+          : p.role === "AR"
+            ? (battingSkill(p) + bowlingSkill(p)) / 2
+            : battingSkill(p);
+      quality = 0.72 * p.overall + 0.28 * skill + (suited ? 1.8 : 0);
+      if (
+        p.specialty === "Death Bowler" &&
+        !(mine as Cricket[]).some((q) => q.specialty === p.specialty)
+      )
+        quality += 2;
+    }
+  }
+  const middle = g.mode === "Football" ? 88 : 85;
+  const noise = (rng() - 0.5) * (easy ? 100 : hard ? 10 : 44);
+  const premium = quality - middle;
+  if (
+    !urgent &&
+    hard &&
+    premium < (g.round === 3 ? -2 : 1.5) &&
+    remaining > shortage + 2
+  )
+    return 0;
+  // Do not pay starter prices for a small upgrade. A rival unable to bid
+  // cannot be driven up. Avoid burning cash on an uncontested purchase.
+  if (!urgent && hard && !fits && g.round !== 3 && upgrade < 6) return 0;
+  if (!hard && !easy && !urgent && rngValue < 0.1) return 0;
+  const need = fits
+    ? 1
+    : easy
+      ? 0.89
+      : mine.length >= 11
+        ? clamp(0.25 + upgrade / 13, 0.25, 1)
+        : 0.48;
+  const pace = g.cash[1] / Math.max(1, 11 - mine.length);
+  let cap = (125 + premium * (easy ? 3 : hard ? 9 : 6) + noise) * need;
+  if (hard && fits && g.round === 3) cap = Math.max(cap, pace * 0.86);
+  if (hard && fits && g.cash[0] < g.cash[1] * 0.72) cap += 15;
+  if (urgent) cap = Math.max(cap, pace * (fits ? 1.5 : 1));
+  if (hard && fits && shortage === 1 && g.round === 3 && remaining <= 3)
+    cap = g.cash[1];
+  return Math.min(limit(g, 1), pace * (urgent ? 1.65 : 1.53), cap);
+}
+export function aiMove(g: Game): Action | null {
+  if (!g.ai || g.challenge) return null;
+  if (g.phase === "lineup" && !g.ready[1]) return lineup(g);
+  if (!eligible(g, 1)) return null;
+  const p = roster[g.pool[g.index]],
+    cap = value(g, p);
+  const cur = price(g);
+  const min = g.bid ? 10 : 0;
+  if (cur + min > cap) return { type: "pass" };
+  if (
+    g.ai === "Hard" &&
+    !g.folded[0] &&
+    g.squads[0].length < ceilings[g.round - 1]
+  ) {
+    const room = Math.min(cap - cur, limit(g, 0) - cur);
+    if (room >= 90) return { type: "bid", add: 50 };
+    if (room >= 45) return { type: "bid", add: 25 };
+  }
+  return { type: "bid", add: min };
 }

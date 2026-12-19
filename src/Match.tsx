@@ -1,9 +1,10 @@
 import { useMemo, useState, useEffect, useRef } from "react";
+import { RunReport } from "./Challenge";
 import { play, type Cue } from "./audio";
 import { motion } from "framer-motion";
 import { FastForward, Share2, Trophy, RotateCw, Radio } from "lucide-react";
 import { simulate, overs, type Result, type Innings } from "./sim";
-import { duration, xi, role, manager, type Game } from "./game";
+import { duration, xi, role, manager, money, roster, type Game } from "./game";
 import { clamp, sides } from "./types";
 import type { LiveProps } from "./main";
 
@@ -384,6 +385,33 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
               {r.error || (g.ready[r.me] ? "Rematch requested" : "Rematch")}
             </button>
           </div>
+          {g.challenge && <RunReport g={g} r={r} />}
+          {!g.challenge && (
+            <details className="panel recap deal-book">
+              <summary>Auction receipts</summary>
+              <div className="grid grid-cols-2 gap-5">
+                {sides.map((s) => (
+                  <section key={s}>
+                    <h3>
+                      {manager(g, s)} · {money(g.mode, g.cash[s])} left
+                    </h3>
+                    {g.history
+                      .filter((sale) => sale.owner === s)
+                      .map((sale) => (
+                        <div key={sale.id} className="row">
+                          <small>{roster[sale.id].overall}</small>
+                          <span>
+                            {roster[sale.id].name}
+                            {sale.reserve ? " · Reserve" : ""}
+                          </span>
+                          <b>{money(g.mode, sale.price)}</b>
+                        </div>
+                      ))}
+                  </section>
+                ))}
+              </div>
+            </details>
+          )}
           {result.events.some((e) => e.milestones?.length) && (
             <details className="panel recap">
               <summary>Milestones</summary>

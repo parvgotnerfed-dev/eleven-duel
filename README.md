@@ -4,13 +4,25 @@ A two-manager football and T20 auction game. React, TypeScript, Vite, Tailwind, 
 
 ## Play
 
-Choose Football or Cricket. Play with AI offers Easy, Medium and Hard, works offline, and uses the same auction and match rules as multiplayer. Create Room opens a four-letter lobby. Send the invite link, or have the other manager type the room code. The host sets the sport. The clock starts when the second player connects. Keep both tabs open. Pass & Play puts both sets of controls on one device.
+[Play Eleven Duel](https://parvgotnerfed-dev.github.io/eleven-duel/). Choose Football or Cricket. Play solo, share a screen with Pass & Play or create a four-letter room and invite a friend. The host selects the sport. The first lot opens when the guest connects. Keep both tabs open.
 
-- Each manager starts with 1,500 million (1.5 billion). Football uses dollars and cricket uses rupees. Opening prices vary from 20M to 110M by rating and raises are 10M, 25M or 50M.
-- Every player in the database is available, with an initial selection of marquee names and five keepers. Both remaining purses are visible during bidding. An opening bid can match the displayed price. The quick buttons add to the displayed price. A pass is binding for that lot. The host clock allows 15 seconds initially and 8 seconds after each bid.
-- Reserve only the cheapest remaining opening prices needed to fill the XI. There is no fixed per-slot minimum. Early finishers can buy up to two substitutes until both squads have 11. The opening 40 are followed by a second pass over their unsold players, in order. Fresh wildcard batches of up to 12 prioritize missing roles. After the database runs out, only unsold players return, as many rounds as needed. Sold players never return. A short squad forfeits if it can no longer afford to finish; unsold players never join automatically.
-- Both managers share a 60-second tactics window. Swap two players by tapping or dragging. Changing formation optimizes fit again. The first eleven start. Both managers must lock their XI before timeout, otherwise the unconfirmed side forfeits.
-- In live play both players must agree to skip or rematch. Export the verdict as a PNG.
+The roster contains 363 footballers and 386 cricketers. Ratings are peak-era game estimates. A rematch draws fresh lots, with preference given to players who did not feature in the last game. The higher team strength wins every completed game. Equal strengths draw.
+
+### Standard auction
+
+Easy, Medium, Hard, online rooms and Pass & Play use these rules.
+
+- Both managers have 1,500M in dollars for football or rupees for cricket. Both purses are visible. The hammer opens at the displayed price or raises by 10M. The three quick bids add 10M, 25M or 50M immediately. A pass is final for that player. The opening clock is 15 seconds and each bid resets it to eight.
+- Each of the three windows has 11 different lots covering a complete 4-3-3 or T20 XI. Passed players leave the market. No lot appears twice. The clock skips players neither manager can buy.
+- After lots 11, 22 and 33, each side needs at least 3, 7 and 11 signings respectively. Each shortfall brings in a low-rated reserve from outside the auction at 20M. Bid limits protect that money for every unfilled starting place. The corresponding squad caps of 5, 9 and 13 stop one manager stockpiling all the talent early.
+- You have 60 seconds to lock the lineup. Tap or drag to swap. Changing formation reassigns positions. Team strength updates before you commit. In cricket, the pitch, left-right variety and a death bowler contribute to the grade. Failing to confirm in time forfeits the game.
+- Both managers must agree to skip or rematch online. Review the receipts, lineups and highlights or share the verdict card.
+
+### Impossible
+
+You face a perfect counterbidder in 11 untimed pairs. Both XIs have fixed positions, including batting order. Offer a multiple of 50M for the premium player, including zero. The bot can pay exactly 50M more or pass. The winner pays their own price and the other side signs the alternative for free. The scouting report lists future rating gaps in descending order without revealing the order of play.
+
+The solver evaluates all 2,048 allocations using the same team strength formula and precision as the match. It works backwards to find the smallest purse that can force a win against the bot’s 1,500M. At each offer the bot chooses the response that leaves you the least room for error. A correct offer preserves a win against either legal response. More than one price can be correct. Once a mistake makes victory impossible, the review shows the first missed price range. Retry the identical draw or finish and start a new one.
 
 ## Run
 
@@ -33,8 +45,8 @@ Example invite format for this project is https://parvgotnerfed-dev.github.io/el
 
 ## Implementation and limits
 
-- The host owns the state machine in src/game.ts and sends snapshots after changes. Guests send actions scoped to a specific match, phase and lot. During a connection break the host pauses and the guest can rejoin from the same tab with a session ticket. Closing or reloading the host ends the session.
+- The host owns the state machine in src/game.ts and sends snapshots after changes. Guests receive only revealed lots and send actions scoped to a match, phase and lot. The host rejects stale auction revisions. The draw uses randomness separate from the shared match seed. During a connection break the host pauses and the guest can rejoin from the same tab with a session ticket. Closing or reloading the host ends the session.
 - PeerJS uses public signalling and offers both UDP and TCP relay candidates. If WebRTC stalls for five seconds, two tabs in the same browser can also pair directly via BroadcastChannel. The game header indicates which link is active. Restrictive networks can prevent WebRTC connectivity. There is no dedicated relay, permanent database or anti-cheat service. Treat short room codes as an invitation for casual play.
-- Ratings are curated peak-era gameplay estimates. Cricket emphasizes short-format impact over Test reputation. Team cards track suggested role targets, not compulsory quotas. Clubs describe a representative era. Cricketers from before T20 have projected short-format attributes. Non-bowlers have zero listed bowling metrics and incur emergency penalties when used.
-- The higher team strength wins every completed game. Equal strengths draw. The seed varies the highlights and scoreline while preserving that result. Football strength uses the position-adjusted average XI, balanced lines and smaller tactical bonuses. Cricket uses average XI rating, batting depth, five bowling options and a keeper penalty as the main team-strength drivers. T20 uses a legal-ball model with byes, bowled dismissals, phase bonuses and a four-over cap. The toss winner fields on a green seamer and bats otherwise. Tied matches stand.
+- Ratings are curated peak-era gameplay estimates. Cricket emphasizes short-format impact over Test reputation. Standard team cards track suggested role targets. Clubs describe a representative era. Cricketers from before T20 have projected short-format attributes. Non-bowlers have zero listed bowling metrics and incur emergency penalties when used.
+- The match seed varies the highlights and scoreline while preserving that result. Football strength uses the position-adjusted average XI, balanced lines and smaller tactical bonuses. Cricket uses average XI rating, batting depth, five bowling options and a keeper penalty as the main team-strength drivers. T20 uses a legal-ball model with byes, bowled dismissals, phase bonuses and a four-over cap. The toss winner fields on a green seamer and bats otherwise. Tied matches stand.
 - Seeded variation lets both peers reproduce the same commentary. Tests exercise budget invariants, timing, assignment, scorecard arithmetic and two React clients connected by an in-memory channel. For a release smoke test open the deployed app on two devices, join by link, raise and fold, check timers and final scores, then reload offline and play locally.

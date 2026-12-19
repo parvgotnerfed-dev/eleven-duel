@@ -6,7 +6,7 @@ import { create, type ReactTestRenderer } from "react-test-renderer";
 import { useRoom, type Room } from "../src/useRoom";
 import { simulate } from "../src/sim";
 import { sides, type Side } from "../src/types";
-import { eligible } from "../src/game";
+import { eligible, publicGame } from "../src/game";
 
 // Exercise the React host and guest hooks together. Only the data channel and browser shell are doubles.
 class Channel extends EventEmitter {
@@ -92,10 +92,13 @@ test("invite auto-join, mirrored auction, pause, reconnect, lineups, verdict and
   await act(async () => clients[0].online("Cricket"));
   assert.match(location.href, /\/eleven-duel\/\?room=[A-Z]{4}$/);
   await mount(1);
-  const same = () => assert.deepEqual(clients[0].game, clients[1].game);
+  const same = () =>
+    assert.deepEqual(publicGame(clients[0].game!), clients[1].game);
   assert.equal(clients[1].link, "guest");
   assert.equal(clients[1].game!.mode, "Cricket");
   same();
+  assert.equal(clients[1].game!.pool.length, 1);
+  assert.equal(clients[1].game!.reserves.length, 0);
   await act(async () => clients[1].act(1, { type: "bid", add: 25 }));
   same();
   assert.equal(clients[0].game!.leader, 1);

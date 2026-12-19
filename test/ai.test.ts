@@ -78,6 +78,7 @@ for (const mode of ["Football", "Cricket"] as const) {
   test(mode + " AI difficulty, legal purchases, lineups and rematches", () => {
     const grades: number[] = [];
     for (const difficulty of difficulties) {
+      if (difficulty === "Impossible") continue; // Paired auctions have a separate exhaustive test.
       let completed = 0,
         score = 0;
       for (let seed = 31; seed < 51; seed++) {
