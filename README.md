@@ -1,10 +1,10 @@
 # Eleven Duel
 
-A two-manager football and T20 auction game. React, TypeScript, Vite, Tailwind, Framer Motion and PeerJS. All ratings, artwork and fonts ship with the app. See public/THIRD_PARTY_NOTICES.txt for license information.
+A two-manager football and T20 auction game. React, TypeScript, Vite, Tailwind and PeerJS. All ratings, artwork and fonts ship with the app. See public/THIRD_PARTY_NOTICES.txt for license information.
 
 ## Play
 
-[Play Eleven Duel](https://parvgotnerfed-dev.github.io/eleven-duel/). Choose Football or Cricket. Play solo, share a screen with Pass & Play or create a four-letter room and invite a friend. The host selects the sport. The first lot opens when the guest connects. Keep both tabs open.
+[Play Eleven Duel](https://parvgotnerfed-dev.github.io/eleven-duel/). Choose Football or Cricket. Pick a difficulty under Vs AI, select Online to create a room or use Pass & Play on one device. Join a room directly from the lobby with a four-letter code. The host selects the sport. The first lot opens when the guest connects. Keep both tabs open.
 
 The roster contains 363 footballers and 386 cricketers. Ratings are peak-era game estimates. A rematch draws fresh lots, with preference given to players who did not feature in the last game. The higher team strength wins every completed game. Equal strengths draw.
 
@@ -14,7 +14,7 @@ Easy, Medium, Hard, online rooms and Pass & Play use these rules.
 
 - Both managers have 1,500M in dollars for football or rupees for cricket. Both purses are visible. The hammer opens at the displayed price or raises by 10M. The three quick bids add 10M, 25M or 50M immediately. A pass is final for that lot. The opening clock is 15 seconds and each bid resets it to eight.
 - The 45 main lots include one surprise marquee player rated 93+ in each group of 15. Every group covers all 11 roles in the default formation or T20 XI. No signing deadlines or automatic purchases apply. You can sign up to 15 players. If both squads fill up, the auction ends early.
-- Scout a position to add a fresh player in that role after the current lot. Both managers can bid. Each manager has three requests and can queue one at a time. Requests are processed in order and refunded if the manager can no longer buy a matching player.
+- On phones, tap Squad to see or edit your team while bidding. Scout a position to add a fresh player in that role after the current lot. Both managers can bid. Each manager has three requests and can queue one at a time. Requests are processed in order and refunded if the manager can no longer buy a matching player.
 - After the main and scout lots, up to three of the highest-rated unsold players who are still affordable return once. If a squad has fewer than 11 players, final transfers offer fresh options for missing positions, alternating between short teams. Both managers may compete until their squads reach 15.
 - Your bid limit leaves 20M for each starting place still to fill after the purchase. Final transfers prioritise natural fits and keep opening prices within reach of the short team. Football transfers are rated at most 89 and cricket transfers at most 86. If the transfer pool runs out, incomplete teams forfeit.
 - You have 60 seconds to lock the lineup. Tap or drag to swap. Changing formation reassigns positions. Team strength updates before you commit. In cricket, the pitch, left-right variety and a death bowler contribute to the grade. Failing to confirm in time forfeits the game.
@@ -22,7 +22,7 @@ Easy, Medium, Hard, online rooms and Pass & Play use these rules.
 
 ### Football positions
 
-Football starts in a 4-2-1-3 with a dedicated CAM. Every window includes a primary LB, RB and CAM. Use the formation menu on the pitch to switch between 14 presets, including 4-2-2-2, 4-3-2-1 and 3-4-2-1 for two attacking midfielders. Tap a shirt marked with an arrow to change one role. For example, change a CM to CAM, a fullback to wing-back, or a striker to CF. Changing the preset resets the individual edits.
+Football starts in a 4-2-1-3 with a dedicated CAM. Every window includes a primary LB, RB and CAM. Use the formation menu on the pitch to switch between 14 presets, including 4-2-2-2, 4-3-2-1 and 3-4-2-1 for two attacking midfielders. Tap a position marked with an arrow to change one role. For example, change a CM to CAM, a fullback to wing-back, or a striker to CF. Changing the preset resets the individual edits.
 
 Each manager keeps their own setup through bidding, sales and lineup selection. The auction clock continues while you edit. The preview highlights natural fits, while related roles such as ST and CF carry a smaller penalty than unrelated ones. Creative midfielders are graded on passing, dribbling and shooting. A holding midfielder relies more on defending and physicality. Ratings represent estimated peak ability within this game. Footballers on the same overall rating have the same starting price.
 

@@ -1,1668 +1,1108 @@
-/* The auction uses smooth surfaces and live type, including the rating badge. */
-[data-sport]:has(.auction-room) {
-  --surface: #fffefa;
-  --tint: #f1eff6;
-  --rule: #dedce7;
-  --highlight: var(--deep);
-  --danger: #c12445;
-  --warn: #9a5000;
-  --depth: 0 8px 26px #25193a0d;
-  background:
-    radial-gradient(
-      ellipse at 15% 0%,
-      color-mix(in srgb, var(--accent) 21%, transparent),
-      transparent 65%
-    ),
-    #f7f6f4;
-}
-[data-theme="dark"] [data-sport]:has(.auction-room) {
-  --surface: #201f35;
-  --tint: #2d2c46;
-  --rule: #413f59;
-  --highlight: var(--accent);
-  --danger: #ff7488;
-  --warn: #ffbf64;
-  --depth: 0 10px 28px #06041244;
-  background:
-    radial-gradient(ellipse at 20% 0%, #292442, transparent 62%), #111120;
-}
+/* A fixed batting / bidding surface keeps targets in place between lots. */
 .auction-room {
+  --pad: clamp(18px, 2.1vw, 34px);
+  --gap: clamp(14px, 2.4vh, 26px);
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-  gap: 22px;
-  padding-top: 8px;
-  --stage-height: calc(100svh - 114px);
-  padding-bottom: 24px;
-  font-variant-numeric: tabular-nums;
+  grid-template-columns: 1.23fr 1fr;
+  gap: clamp(18px, 2vw, 32px);
+  padding: clamp(16px, 3vh, 40px) 0;
+}
+.auction-stage,
+.draft {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 22px;
 }
 .auction-stage {
-  align-self: start;
-  min-height: var(--stage-height);
-  display: grid;
-  gap: 16px;
-  grid-template-rows: 1fr auto;
-  min-width: 0;
+  padding: var(--gap) var(--pad) var(--pad);
+  justify-content: space-between;
 }
-.spotlight,
-.draft,
-.bid-pad {
-  border: 1px solid var(--rule);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: var(--depth);
-  min-width: 0;
-}
-.spotlight {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 22px 28px 0;
+.stage-head,
+.stage-tools,
+.lot-info,
+.lot-info span,
+.scouting,
+.team-toggle,
+.local-switch {
   display: flex;
-  flex-direction: column;
-  background: linear-gradient(
-    117deg,
-    color-mix(in srgb, var(--accent) 36%, var(--surface)),
-    var(--surface) 90%
-  );
-  border-color: color-mix(in srgb, var(--accent) 46%, var(--rule));
-}
-.spotlight:before {
-  position: absolute;
-  content: "";
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    119deg,
-    transparent 61%,
-    var(--accent) 61% 67%,
-    transparent 67% 69%,
-    var(--accent) 69% 81%,
-    transparent 81%
-  );
-  opacity: 0.14;
+  align-items: center;
+  gap: 9px;
 }
 .lot-info {
-  height: 26px;
+  font-size: 14px;
+  font-weight: 700;
 }
-.lot-info span,
-.market span,
-.badges b,
-.overall span,
-.spotlight .attributes small {
-  font:
-    790 12px/1.2 Inter,
-    sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.lot-info span,
-.badges,
-.stamp,
-.countdown {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.lot-info i {
-  height: 9px;
-  width: 9px;
-  background: var(--highlight);
+.lot-info i,
+.result b i,
+.squad h3 i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--highlight) 14%, transparent);
-  margin-left: 4px;
+  background: var(--accent);
 }
-.lot-info button {
-  background: var(--surface);
-  min-height: 36px;
-  padding: 0 12px;
-}
-.lot-info button:disabled {
-  opacity: 1;
-}
-.identity {
-  display: flex;
-  align-items: center;
-  gap: clamp(15px, 2vw, 28px);
-  margin: 22px 0;
-  flex: 1;
-  animation: reveal-lot 0.24s ease-out;
-}
-@keyframes reveal-lot {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-}
-.overall {
-  width: clamp(108px, 10vw, 132px);
-  aspect-ratio: 0.89;
-  flex: none;
-  position: relative;
-  isolation: isolate;
-  color: #271e3c;
-  background: #271e3c;
-  clip-path: polygon(
-    50% 0,
-    100% 12%,
-    100% 77%,
-    88% 88%,
-    50% 100%,
-    12% 88%,
-    0 77%,
-    0 12%
-  );
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.lot-info span {
+  font-size: 12px;
+  color: var(--warn);
   gap: 5px;
 }
-.overall:before,
-.overall:after {
-  content: "";
+.lot-info svg {
+  width: 14px;
+  height: 14px;
+}
+.scouting,
+.team-toggle,
+.shape-picker {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.scouting {
+  position: relative;
+  padding: 0;
+  gap: 0;
+}
+.scouting svg {
+  width: 17px;
+  height: 17px;
+  left: 10px;
   position: absolute;
-  inset: 3px;
-  z-index: -1;
-  clip-path: inherit;
-  background: #fff1ae;
+  color: var(--accent);
+  pointer-events: none;
 }
-.overall:after {
-  inset: 6px;
-  background: linear-gradient(
-    135deg,
-    #ffca40 12%,
-    #fff1a2 38%,
-    #ffdc57 39%,
-    #ffbc26 88%
-  );
+.scout-request {
+  font-size: inherit;
+  background: transparent;
+  padding: 0 4px 0 34px;
+  height: 36px;
+  max-width: 165px;
 }
-.overall strong {
-  font-size: clamp(51px, 4.9vw, 66px);
-  font-weight: 920;
-  line-height: 1;
-  letter-spacing: -0.018em;
-  padding-right: 0.01em;
+option,
+optgroup {
+  background: var(--panel);
+  color: var(--ink);
 }
-.overall span {
-  font-size: 14px;
-  letter-spacing: 0.2em;
+.team-toggle {
+  display: none;
+}
+.spotlight {
+  --tone: var(--accent);
+  margin: var(--gap) 0;
+}
+.marquee .spotlight {
+  --tone: var(--warn);
+}
+.identity {
+  display: grid;
+  align-items: center;
+  min-height: clamp(125px, 16vh, 176px);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(14px, 1.7vw, 28px);
 }
 .bio {
   min-width: 0;
 }
-.badges {
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.badges b {
-  background: #251f3d;
-  color: #fff;
-  padding: 5px 9px;
-  border-radius: 7px;
-  letter-spacing: 0.04em;
-}
-[data-theme="dark"] .badges b {
-  background: var(--accent);
-  color: #211c39;
-}
-.badges span {
-  font-size: 14px;
-  font-weight: 690;
-  margin-left: 4px;
-}
 .bio h1 {
-  font-size: clamp(32px, 3.65vw, 68px);
-  line-height: 1.02;
-  font-weight: 880;
-  letter-spacing: -0.038em;
+  font-size: clamp(27px, 2.85vw, 44px);
+  margin: 9px 0 6px;
+  text-wrap: balance;
   overflow-wrap: anywhere;
-  margin: 10px 0;
 }
-.bio h1.long-name {
-  font-size: clamp(29px, 3.05vw, 56px);
+.bio .long-name {
+  font-size: clamp(23px, 2.27vw, 36px);
 }
 .bio p {
-  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.4;
 }
-.spotlight .attributes {
-  flex-wrap: nowrap;
-  gap: 7px;
-  margin: 0 0 22px;
-}
-.auction-room .spotlight .attributes div {
-  flex: 1;
-  padding: 10px 0;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  border-radius: 12px;
-}
-.spotlight .attributes small {
-  font-size: 10px;
-  letter-spacing: 0.035em;
-  color: var(--dim);
-}
-.spotlight .attributes strong {
-  font-size: 19px;
-  line-height: 1.2;
-  margin-top: 5px;
-}
-.market {
-  margin: 0 -28px;
-  background: var(--surface);
-  padding: 16px 28px;
-  border-top: 1px solid var(--rule);
-}
-.market span {
-  color: var(--dim);
-}
-.market strong {
-  display: block;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  font-size: clamp(30px, 3.1vw, 64px);
-  font-weight: 880;
-}
-.market > div:first-child strong {
-  animation: reveal-lot 0.18s ease-out;
-}
-.dial {
+.overall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   position: relative;
-  width: 88px;
+  color: var(--tone, var(--accent));
+  width: clamp(88px, 8vw, 122px);
+  height: clamp(100px, 9.6vw, 144px);
+  isolation: isolate;
+}
+.overall:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    146deg,
+    color-mix(in srgb, currentColor 22%, transparent),
+    color-mix(in srgb, currentColor 3%, transparent)
+  );
+  clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+}
+.overall strong {
+  font: italic 800 clamp(58px, 5.7vw, 86px)/0.93 var(--display);
+  letter-spacing: -0.03em;
+}
+.overall span {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  font-weight: 800;
+  margin-top: 6px;
+}
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.badges b,
+.tag,
+.slot small {
+  font: 700 12px var(--mono);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+  padding: 3px 7px;
+}
+.badges span {
+  font-size: 13px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.countdown,
+.stamp {
+  position: relative;
+  width: clamp(68px, 6vw, 88px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
+  font-variant-numeric: tabular-nums;
 }
-.dial svg {
+.countdown svg {
   position: absolute;
   width: 100%;
   transform: rotate(-90deg);
+  stroke-width: 4;
+  stroke: var(--line);
   fill: none;
-  stroke: var(--tint);
-  stroke-width: 6px;
 }
-.dial circle + circle {
-  stroke: var(--highlight);
+.countdown circle + circle {
+  stroke: var(--accent);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.1s linear;
 }
-.dial strong {
-  font-size: 32px;
+.countdown strong {
+  font-size: clamp(23px, 2.2vw, 35px);
+  letter-spacing: -0.055em;
 }
-.dial sup {
-  font-size: 0.56em;
-  top: 0;
-  margin-left: 1px;
+.countdown strong span {
+  font-size: 0.55em;
+  letter-spacing: 0;
 }
-.closing {
-  border-color: var(--danger);
+.closing .countdown {
+  color: var(--red);
 }
-.closing .countdown,
-.closing .countdown span {
-  color: var(--danger);
-  --highlight: var(--danger);
-}
-.closing .dial {
-  animation: final-call 1s ease-out infinite;
-  border-radius: 50%;
-}
-@keyframes final-call {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent);
-    transform: scale(1.06);
-  }
-  to {
-    box-shadow: 0 0 0 14px transparent;
-    transform: none;
-  }
+.closing .countdown circle + circle {
+  stroke: currentColor;
 }
 .stamp {
-  color: var(--highlight);
-  font-size: 25px;
-  font-weight: 850;
-  min-height: 88px;
-  animation: reveal-lot 0.2s;
+  font-weight: 780;
+  color: var(--accent);
+  text-align: center;
+  font-size: 17px;
 }
-.bid-pad {
-  padding: 20px 26px 24px;
+.attributes {
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+  margin-top: var(--gap);
+}
+.attributes > div {
+  flex: 1;
+  border-right: 1px solid var(--line);
+}
+.attributes > div:last-child {
+  border: 0;
+}
+.attributes strong {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+.attributes small,
+.finance span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 560;
+}
+.finance {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5%;
+  border-block: 1px solid var(--line);
+  padding: calc(var(--gap) + 3px) 0;
+  align-items: center;
+}
+.finance strong {
+  display: block;
+  font-size: clamp(22px, 2.2vw, 33px);
+  letter-spacing: -0.045em;
+  line-height: 1.35;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.finance .price strong {
+  font-size: clamp(28px, 2.85vw, 44px);
+}
+.funds strong,
+.limits > b,
+.attributes div:hover strong {
+  color: var(--accent);
+}
+.balance-track,
+.meter {
+  height: 4px;
+  background: var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.balance-track i,
+.meter > div {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.rival-purse i {
+  background: var(--muted);
 }
 .limits {
-  font-size: 14px;
-  color: var(--dim);
-  font-weight: 570;
+  font-size: 13px;
+  min-height: 32px;
+  margin: calc(var(--gap) - 6px) 0 10px;
 }
-.limits b {
-  font-size: 17px;
-  color: var(--text, #211c39);
-  margin-left: 5px;
+.limits span {
+  margin-left: auto;
+  color: var(--muted);
+}
+.limits span b {
+  color: var(--ink);
+  margin-left: 3px;
+}
+.local-switch {
+  min-height: 32px;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.local-switch:disabled {
+  opacity: 1;
+}
+.local-switch svg {
+  width: 15px;
 }
 .raise-options,
 .place-order {
   display: grid;
   gap: 12px;
-  margin-top: 15px;
+  grid-template-columns: repeat(3, 1fr);
 }
-.raise-options {
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-}
-.place-order {
-  grid-template-columns: 2.2fr 1fr;
-}
-.bid-pad button {
-  background: var(--tint);
-  font-size: 18px;
-  min-height: 53px;
-  letter-spacing: -0.03em;
-}
-.place-order button {
-  min-height: 70px;
-  font-size: 21px;
-}
-.place-order .hammer {
-  background: #ffd64e;
-  color: #211c39;
-  font-size: clamp(22px, 2.2vw, 29px);
-  font-weight: 860;
-  box-shadow: 0 4px 0 #c7860b;
-}
-.hammer svg {
-  height: 1.15em;
-  width: 1.15em;
-}
-.hammer:enabled:active svg {
-  transform: rotate(-30deg);
-}
-.hammer:disabled {
-  opacity: 1;
-  background: var(--tint);
-  box-shadow: none;
-  color: var(--dim);
-}
-[data-sport]:has(.auction-room) nav,
-.auction-room {
-  width: 95%;
-}
-.market {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr auto;
-  gap: 12px;
-}
-.funds {
-  color: #007156;
-}
-[data-theme="dark"] .funds {
-  color: #5bf2bb;
-}
-.funds span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: inherit;
-}
-.funds svg {
-  width: 17px;
-  height: 17px;
-}
-.funds strong {
-  margin: 3px 0 6px;
-}
-.balance-track {
-  width: 85%;
-  height: 6px;
-  background: var(--tint);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.balance-track div {
-  height: 100%;
-  background: currentColor;
-  transition: width 0.3s;
-}
-.countdown {
-  flex-direction: column-reverse;
-  gap: 6px;
-}
-.limits > b {
-  margin: 0;
-  font-size: 18px;
+.raise-options button,
+.pass-lot {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  height: clamp(60px, 8.5vh, 84px);
 }
 .raise-options button {
   flex-direction: column;
-  gap: 1px;
-  border: 1.5px solid color-mix(in srgb, var(--highlight) 38%, var(--rule));
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  min-height: 68px;
-}
-.raise-options button:enabled:hover {
-  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  gap: 0;
 }
 .raise-options b {
-  font-size: 23px;
-  font-weight: 850;
+  font-size: 19px;
+  letter-spacing: -0.03em;
 }
 .raise-options span {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--highlight);
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 560;
+}
+.raise-options button:enabled:hover,
+.pass-lot:enabled:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.place-order {
+  margin-top: 12px;
+}
+.hammer {
+  grid-column: span 2;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.hammer svg {
+  width: 23px;
+  height: 23px;
+}
+.pass-lot {
+  font-size: 16px;
+}
+.pass-lot,
+.hammer {
+  height: clamp(54px, 7.6vh, 78px);
 }
 .draft {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  padding: var(--gap);
+  gap: 14px;
 }
 .team-title h2 {
-  font-size: clamp(22px, 1.9vw, 36px);
+  font-size: clamp(17px, 1.54vw, 24px);
 }
-.team-title span,
-.team-title b {
-  font-size: 14px;
-  font-weight: 700;
-}
-.team-title b {
-  background: var(--tint);
-  border-radius: 8px;
-  padding: 6px 10px;
-  margin-right: 14px;
-}
-.players {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
+.team-title small {
+  font: 550 13px var(--mono);
+  letter-spacing: 0;
+  margin-left: 5px;
 }
 .pitch,
 .cricket-lines {
   flex: 1;
+  min-height: 410px;
   display: grid;
-  gap: 10px;
+  position: relative;
+  isolation: isolate;
 }
 .pitch {
   background:
-    repeating-linear-gradient(0deg, #ffffff07 0 10%, transparent 10% 20%),
-    linear-gradient(150deg, #155754, #123d45);
-  position: relative;
-  isolation: isolate;
-  border-radius: 17px;
-  padding: 16px 10px;
-  color: #effffa;
-  grid-template-rows: repeat(4, 1fr);
-  align-items: center;
+    repeating-linear-gradient(#ffffff03 0 10%, #11112714 10% 20%),
+    radial-gradient(ellipse at 50% 30%, #35384f, #1b1c2c);
+  color: white;
+  padding: 13px 10px;
+  border-radius: 15px;
 }
 .markings {
   position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
-  stroke: #dbfff835;
-  stroke-width: 1.8;
-  fill: none;
   z-index: -1;
+  stroke: #c0b8eb3d;
+  stroke-width: 1.3;
+  fill: none;
+}
+.team-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+.players {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
 }
 .seat {
+  flex: 1;
   min-width: 0;
-  font-size: 14px;
-  font-weight: 660;
-}
-.pitch .seat {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 3px;
+}
+.pitch .seat {
   flex-direction: column;
-  gap: 4px;
-  color: #d5eeec;
+  justify-content: center;
+  position: relative;
+}
+.pitch .players:has(.seat:nth-child(2):last-child) {
+  width: 65%;
 }
 .jersey {
-  display: grid;
-  place-items: center;
-  width: clamp(48px, min(5.6vw, 7.6vh), 116px);
-  aspect-ratio: 1;
   position: relative;
-  color: #fff;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  min-width: 55px;
+  height: 37px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: 1px dashed #938fb3;
+  background: #252639;
+  color: #f1efff;
+}
+.jersey b,
+.jersey strong {
+  font-size: 13px;
+  letter-spacing: -0.015em;
 }
 .jersey svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  stroke-width: 0.8;
-  stroke-dasharray: 1.5 1;
-  stroke: #c8edeb;
-  fill: #10383d;
-}
-.jersey b {
-  position: relative;
-  font-size: clamp(12px, 1.05vw, 20px);
-  padding-top: 3px;
-}
-.taken .jersey svg,
-.fits .jersey svg {
-  stroke-dasharray: none;
-  stroke: transparent;
-  fill: white;
-}
-.taken .jersey b,
-.fits .jersey b {
-  color: #191734;
-  font-size: clamp(14px, 1.15vw, 22px);
-  font-weight: 900;
-}
-.pitch .taken .signing {
-  background: #0d2532;
-  color: white;
-  padding: 3px 7px;
-  border-radius: 6px;
-  text-align: center;
-  font-size: clamp(12px, 1vw, 19px);
-}
-.signing {
-  overflow-wrap: anywhere;
-}
-.signing b {
-  color: #87efe2;
-  margin-right: 6px;
-  font-size: 0.85em;
-}
-.fits .jersey svg {
-  fill: #ffdc61;
-}
-.pitch .fits {
-  color: #ffdc61;
-}
-.pitch .unfit .jersey svg {
-  fill: #ffbb76;
-}
-.unfit small,
-.misplaced {
-  font:
-    650 12px Inter,
-    sans-serif;
-  color: var(--warn);
-  text-transform: none;
-}
-.pitch .unfit small {
-  color: #ffcf90;
-}
-.cricket-lines {
-  grid-template-rows: auto 1fr auto 1fr;
-  gap: 14px;
-  align-content: space-between;
-}
-.cricket-lines .team-line {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.cricket-lines h3 span {
-  font-size: 13px;
-  color: var(--dim);
-  margin-left: 5px;
-}
-.cricket-lines .players {
-  flex: 1;
-  grid-auto-flow: row;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.cricket-lines .seat:only-child {
-  grid-column: 1/-1;
-}
-:is(.bench, .cricket-lines) .seat {
-  background: var(--tint);
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1.5px dashed color-mix(in srgb, var(--dim) 42%, transparent);
-  color: var(--dim);
-  padding: 6px 12px;
-  border-radius: 11px;
-}
-:is(.bench, .cricket-lines) .taken {
-  border: 1px solid var(--rule);
-  justify-content: space-between;
-  color: inherit;
-}
-.seat strong {
-  color: #211c39;
-  background: var(--accent);
-  padding: 4px 7px;
-  border-radius: 7px;
-  font-weight: 850;
-}
-.cricket-lines .fits {
-  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
-  color: var(--highlight);
-  border-color: currentColor;
-}
-.cricket-lines .unfit {
-  border-color: var(--warn);
-  flex-wrap: wrap;
-}
-.bench h3 {
-  margin-bottom: 7px;
-}
-@media (min-width: 1600px) {
-  .auction-room {
-    gap: 30px;
-  }
-  .spotlight {
-    padding-top: 32px;
-  }
-  .draft {
-    padding: 28px;
-  }
-  .bid-pad {
-    padding: 26px 30px 32px;
-  }
-  .raise-options button {
-    min-height: 82px;
-  }
-  .place-order button {
-    min-height: 86px;
-  }
-  .overall {
-    width: 9vw;
-  }
-  .overall strong {
-    font-size: 4.6vw;
-  }
-  .dial {
-    width: 110px;
-  }
-  .dial strong {
-    font-size: 42px;
-  }
-  .spotlight .attributes strong {
-    font-size: 24px;
-  }
-  .spotlight .attributes small,
-  .lot-info span,
-  .market span {
-    font-size: 14px;
-  }
-  .seat,
-  .team-title span,
-  .bench h3,
-  .cricket-lines h3 {
-    font-size: 18px;
-  }
-}
-@media (max-height: 820px), (max-width: 1140px) {
-  [data-sport]:has(.auction-room) nav {
-    height: 68px;
-  }
-  .auction-room {
-    --stage-height: calc(100svh - 84px);
-    gap: 16px;
-    padding: 0 0 16px;
-  }
-  .spotlight {
-    padding: 16px 20px 0;
-  }
-  .identity {
-    margin: 14px 0;
-  }
-  .spotlight .attributes {
-    margin-bottom: 14px;
-  }
-  .market {
-    margin-inline: -20px;
-    padding: 12px 20px;
-  }
-  .dial {
-    width: 75px;
-  }
-  .bid-pad {
-    padding: 15px 20px 20px;
-  }
-  .draft {
-    gap: 12px;
-    padding: 16px;
-  }
-  .cricket-lines {
-    gap: 9px;
-  }
-  .raise-options,
-  .place-order {
-    margin-top: 11px;
-  }
-  .pitch {
-    gap: 5px;
-    padding-block: 12px;
-  }
-}
-@media (max-width: 1140px), (max-height: 700px) {
-  .overall {
-    width: 96px;
-  }
-  .overall strong {
-    font-size: 47px;
-  }
-  .market strong {
-    font-size: clamp(25px, 3vw, 40px);
-  }
-  .countdown span {
-    display: none;
-  }
-  .countdown .dial strong {
-    font-size: 24px;
-  }
-  .stamp {
-    min-height: 65px;
-    font-size: 17px;
-  }
-  .dial {
-    width: 65px;
-  }
-  .raise-options button {
-    min-height: 57px;
-  }
-  .place-order button {
-    min-height: 60px;
-  }
-  .raise-options b {
-    font-size: 19px;
-  }
-  .limits,
-  .limits b {
-    font-size: 14px;
-  }
-  .draft {
-    padding: 12px;
-  }
-  .pitch .players {
-    gap: 4px;
-  }
-  .cricket-lines .seat,
-  .bench .seat {
-    min-height: 43px;
-    font-size: 13px;
-    padding: 6px;
-  }
-  .spotlight .attributes small {
-    font-size: 9px;
-  }
-}
-@media (min-width: 901px) and (max-height: 820px) {
-  .pitch .taken .signing {
-    padding: 2px 4px;
-    font-size: 12px;
-  }
-  .pitch .seat {
-    gap: 2px;
-  }
-  .draft {
-    gap: 10px;
-  }
-  .cricket-lines .seat {
-    min-height: 42px;
-  }
-  .bio h1 {
-    font-size: clamp(32px, 3.35vw, 46px);
-  }
-  .bio h1.long-name {
-    font-size: clamp(28px, 2.8vw, 40px);
-  }
-}
-@media (max-width: 900px) {
-  .auction-stage {
-    min-height: 0;
-  }
-  .auction-room {
-    grid-template-columns: 100%;
-    min-height: 0;
-  }
-  .pitch {
-    min-height: 420px;
-  }
-  .team-title span,
-  .team-title b {
-    font-size: 12px;
-  }
-  .team-title b {
-    margin-right: 7px;
-  }
-  .auction-stage {
-    gap: 12px;
-  }
-}
-@media (max-width: 600px) {
-  .draft,
-  .bid-pad,
-  .spotlight {
-    border-radius: 18px;
-    padding: 14px;
-  }
-  .spotlight {
-    padding-bottom: 0;
-  }
-  .lot-info span,
-  .market span {
-    font-size: 10px;
-    letter-spacing: 0.04em;
-  }
-  .identity {
-    gap: 12px;
-  }
-  .overall {
-    width: 24%;
-  }
-  .overall strong {
-    font-size: 10.6vw;
-  }
-  .overall span {
-    font-size: 10px;
-  }
-  .badges {
-    gap: 4px;
-  }
-  .badges b {
-    font-size: 10px;
-    padding: 4px 6px;
-  }
-  .badges span,
-  .bio p {
-    font-size: 12px;
-  }
-  .bio h1,
-  .bio h1.long-name {
-    font-size: clamp(24px, 7.3vw, 35px);
-    margin: 6px 0;
-  }
-  .spotlight .attributes {
-    gap: 3px;
-  }
-  .spotlight .attributes small {
-    letter-spacing: 0;
-    text-transform: none;
-  }
-  .spotlight .attributes strong {
-    font-size: 15px;
-  }
-  .auction-room .spotlight .attributes div {
-    padding: 7px 0;
-    border-radius: 8px;
-  }
-  .market {
-    margin-inline: -14px;
-    padding: 12px 14px;
-    gap: 5px;
-  }
-  .market strong {
-    font-size: 6.2vw;
-  }
-  .funds svg,
-  .stamp svg {
-    display: none;
-  }
-  .funds strong {
-    margin-bottom: 0;
-  }
-  .balance-track {
-    margin-top: 5px;
-    height: 4px;
-  }
-  .stamp {
-    font-size: 15px;
-  }
-  .bid-pad {
-    padding-bottom: 18px;
-  }
-  .limits,
-  .limits b {
-    font-size: 13px;
-  }
-  .raise-options,
-  .place-order {
-    gap: 7px;
-    margin-top: 10px;
-  }
-  .bid-pad button {
-    gap: 3px;
-    font-size: 16px;
-  }
-  .raise-options span {
-    font-size: 12px;
-  }
-  .place-order .hammer {
-    font-size: 20px;
-  }
-  .pass-lot svg {
-    width: 15px;
-  }
-  .team-title h2 {
-    font-size: 19px;
-  }
-  .pitch {
-    padding: 10px 4px;
-    min-height: 370px;
-  }
-  .pitch .taken .signing {
-    padding: 2px 3px;
-    font-size: 11px;
-  }
-  .jersey {
-    width: 51px;
-  }
-  .pitch .seat {
-    font-size: 12px;
-  }
-  .cricket-lines .seat,
-  .bench .seat {
-    font-size: 12px;
-  }
-}
-@media (max-width: 365px) {
-  .dial {
-    width: 54px;
-  }
-  .place-order .hammer {
-    font-size: 17px;
-  }
-  .team-title h2 {
-    font-size: 16px;
-  }
-  .team-title b {
-    display: none;
-  }
-  .market span {
-    font-size: 9px;
-  }
-  .spotlight .attributes small {
-    font-size: 8px;
-  }
-  .pass-lot svg {
-    display: none;
-  }
-}
-.lot-info .stage-name {
-  margin-right: -5px;
-}
-.rival-purse {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 650;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  padding: 6px 12px;
-  border-radius: 12px;
-}
-.rival-purse svg {
-  width: 17px;
-  height: 17px;
-  color: var(--highlight);
-}
-.rival-purse strong {
-  font-size: 17px;
-  font-weight: 850;
-}
-@media (max-width: 1140px) {
-  .lot-info.shared .stage-name {
-    display: none;
-  }
-  .rival-purse {
-    font-size: 13px;
-    padding: 5px 9px;
-  }
-  .rival-purse strong {
-    font-size: 15px;
-  }
-}
-@media (max-width: 600px) {
-  .rival-purse {
-    font-size: 12px;
-    gap: 4px;
-    padding: 5px 7px;
-  }
-  .rival-purse svg {
-    display: none;
-  }
-  .lot-info.shared button {
-    padding-inline: 6px;
-    gap: 4px;
-    font-size: 12px;
-  }
-  .lot-info.shared button svg {
-    width: 15px;
-  }
-  .lot-info span {
-    gap: 6px;
-  }
-  .lot-info .stage-name {
-    margin-right: 0;
-  }
-}
-@media (max-width: 380px) {
-  .lot-info .stage-name {
-    display: none;
-  }
-  .rival-purse strong {
-    font-size: 13px;
-  }
-  .lot-info.shared i {
-    display: none;
-  }
-  .lot-info.shared .rival-purse {
-    flex-direction: column;
-    font-size: 10px;
-    gap: 0;
-    padding: 2px 8px;
-  }
-}
-.levels button:last-child {
-  flex: 1.38;
-}
-.level-tip {
-  font-size: 13px;
-  text-align: left;
-}
-.window-note {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  font-weight: 610;
-  margin-bottom: 12px;
-  color: var(--dim);
-}
-.window-note b {
-  color: var(--highlight);
-}
-.window-note strong {
-  margin-left: auto;
-  color: var(--highlight);
-}
-.challenge {
-  padding: 8px 0 36px;
-  font-variant-numeric: tabular-nums;
-}
-.duel-top,
-.scout h4,
-.purses {
-  font: 800 12px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.duel-top span:first-child {
-  color: var(--deep);
-}
-.duel-progress {
-  display: flex;
-  gap: 6px;
-  margin: 12px 0 20px;
-}
-.duel-progress i {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--dim) 22%, transparent);
-}
-.duel-progress .hit {
-  background: var(--deep);
-}
-.duel-progress .current {
-  background: #eda72b;
-}
-.duel-progress .miss {
-  background: #e05378;
-}
-.duel-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(295px, 1fr);
-  gap: 22px;
-  align-items: start;
-}
-.duel-left {
-  display: grid;
-  gap: 18px;
-}
-.challenge .panel,
-.run-summary {
-  padding: 20px;
-}
-.pair-stage {
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--accent) 36%, var(--paper)),
-    var(--paper)
-  );
-}
-.pair-stage > .row {
-  font-size: 14px;
-  font-weight: 730;
-}
-.pair-stage > .row strong {
-  background: var(--accent);
-  color: #211c39;
-  border-radius: 9px;
-  padding: 5px 12px;
-}
-.pair-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  animation: reveal-lot 0.22s ease-out;
-  margin-top: 16px;
-}
-.pair-card {
-  padding: 18px 10px;
-  text-align: center;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--paper) 87%, transparent);
-  min-width: 0;
-}
-.pair-card small {
-  color: var(--deep);
-}
-.pair-card .overall {
-  margin: 10px auto 16px;
-  width: 94px;
-}
-.pair-card .overall strong {
-  font-size: 46px;
-}
-.pair-card:nth-child(2) .overall:after {
-  background: linear-gradient(140deg, #b9b4d1, #eceef6 52%, #cac6e3 53%);
-}
-.pair-card h2 {
-  margin-bottom: 8px;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.pair-card p {
-  font-size: 13px;
-}
-.purses {
-  color: var(--dim);
-}
-.purses strong {
-  display: block;
-  margin-top: 3px;
-  font:
-    880 25px Inter,
-    sans-serif;
-  letter-spacing: -0.035em;
-  color: var(--text, #211c39);
-}
-.purses div:last-child {
-  text-align: right;
-}
-.range-row {
-  margin: 14px 0;
-  gap: 16px;
-}
-.range-row input {
-  appearance: auto;
-  accent-color: var(--deep);
-  padding: 0;
-  cursor: pointer;
-  touch-action: pan-y;
-  background: none;
-  border: 0;
-}
-.offer-pad button.primary {
-  font-size: 21px;
-  min-height: 55px;
-}
-.offer-pad p {
-  font-size: 13px;
-  text-align: center;
-  margin-top: 10px;
-}
-.response {
-  padding: 24px 0;
-  text-align: center;
-}
-.response b {
-  font-size: 20px;
-  color: var(--deep);
-}
-.scout h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 20px;
-}
-.scout h3 svg {
-  color: var(--deep);
-}
-.scout p,
-.run-summary p {
-  margin-top: 8px;
-}
-.scout h4 {
-  margin: 24px 0 14px;
-  color: var(--dim);
-}
-.gaps > div {
-  display: grid;
-  grid-template-columns: 92px 1fr 32px;
-  align-items: center;
-  gap: 10px;
-  margin: 10px 0;
-  font-size: 13px;
-  font-weight: 730;
-}
-.gaps b {
-  text-align: right;
-}
-.gaps i,
-.gaps > div > div {
-  display: block;
-  height: 9px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--dim) 14%, transparent);
-}
-.gaps i {
-  background: var(--accent);
-}
-.scout details {
-  margin-top: 20px;
-  font-size: 13px;
-}
-.scout details .row {
-  margin-top: 7px;
-}
-.run-summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-content: space-between;
-  margin: 16px 0;
-}
-.run-summary button {
-  flex: none;
-}
-.scout .run-summary {
-  padding: 0;
-  display: grid;
-  border: none;
-  box-shadow: none;
-}
-.scout .run-summary h3 {
-  font-size: 16px;
-  color: var(--deep);
-}
-@media (max-width: 800px) {
-  .duel-layout {
-    grid-template-columns: 100%;
-    gap: 16px;
-  }
-  .duel-left {
-    gap: 14px;
-  }
-  .challenge .panel {
-    padding: 14px;
-  }
-  .pair-cards {
-    gap: 8px;
-    margin-top: 12px;
-  }
-  .pair-card {
-    padding: 12px 5px;
-  }
-  .pair-card h2 {
-    font-size: 18px;
-  }
-  .pair-card .overall {
-    width: 70px;
-    margin: 9px auto;
-  }
-  .pair-card .overall strong {
-    font-size: 34px;
-  }
-  .pair-card .overall span {
-    font-size: 10px;
-  }
-  .pair-card small,
-  .duel-top,
-  .purses {
-    font-size: 10px;
-    letter-spacing: 0.02em;
-  }
-  .pair-card p,
-  .offer-pad p,
-  .pair-stage > .row {
-    font-size: 12px;
-  }
-  .duel-progress {
-    margin: 8px 0 12px;
-  }
-  .purses strong {
-    font-size: 21px;
-  }
-  .range-row {
-    margin: 9px 0;
-  }
-  .offer-pad button.primary {
-    min-height: 46px;
-  }
-  .run-summary {
-    display: grid;
-  }
-}
-@media (max-width: 600px) {
-  .levels button {
-    font-size: clamp(11px, 3.1vw, 13px);
-  }
-  .levels button:last-child {
-    flex: 1.5;
-  }
-  .window-note {
-    font-size: 11px;
-    gap: 4px 7px;
-    margin-bottom: 9px;
-  }
-  .window-note strong {
-    margin-left: 0;
-  }
-  .level-tip {
-    font-size: 12px;
-  }
-}
-@media (min-width: 801px) and (max-height: 800px) {
-  .challenge {
-    padding-top: 0;
-  }
-  .challenge .panel {
-    padding: 16px;
-  }
-  .duel-progress {
-    margin: 9px 0 12px;
-  }
-  .pair-card {
-    padding: 12px 6px;
-  }
-  .pair-card .overall {
-    width: 80px;
-    margin: 8px auto 10px;
-  }
-  .pair-card .overall strong {
-    font-size: 39px;
-  }
-  .range-row {
-    margin: 10px 0;
-  }
-}
-@media (min-width: 901px) and (max-height: 760px) {
-  .auction-stage {
-    gap: 10px;
-  }
-  .auction-room .overall {
-    width: 94px;
-  }
-  .auction-room .overall strong {
-    font-size: 46px;
-  }
-  .auction-room .identity {
-    margin: 10px 0;
-  }
-  .auction-room .market {
-    padding-block: 10px;
-  }
-  .auction-room .bid-pad {
-    padding-block: 12px 15px;
-  }
-  .auction-room .raise-options button {
-    min-height: 54px;
-  }
-  .auction-room .place-order button {
-    min-height: 59px;
-  }
-  .auction-room .pitch {
-    padding-block: 8px;
-  }
-  .auction-room .jersey {
-    width: 52px;
-  }
-}
-
-.deal-book {
-  margin: 16px auto;
-}
-.deal-book .row {
-  font-size: 13px;
-  padding: 7px 0;
-  justify-content: start;
-}
-.deal-book .row b {
-  margin-left: auto;
-  white-space: nowrap;
-}
-.deal-book h3 {
-  margin: 16px 0 4px;
-}
-.deal-book .row small {
-  color: var(--deep);
-}
-
-/* Formation editing stays on the pitch while the bid pad remains live. */
-.draft:has(.pitch) {
-  gap: 10px;
-}
-.shape-picker {
-  min-height: 38px;
-  padding: 0 8px;
-  border-radius: 10px;
-  font-size: 14px;
-  max-width: 100%;
-}
-.team-title .shape-picker {
-  background: var(--tint);
-  color: var(--highlight);
-  border: 1px solid var(--rule);
-  box-shadow: none;
-  cursor: pointer;
-}
-.tactics-note {
-  display: flex;
-  justify-content: space-between;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--dim);
-  font-weight: 550;
-}
-.tactics-note b {
-  color: var(--highlight);
-}
-.pitch {
-  gap: 5px;
-  padding-block: 10px;
-}
-.pitch .seat {
-  position: relative;
-  gap: 1px;
-  line-height: 1.2;
-}
-.pitch .seat > span {
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pitch .jersey:has(select)::after {
-  content: "▾";
-  position: absolute;
-  top: 2px;
-  right: -4px;
-  line-height: 14px;
-  text-align: center;
-  width: 15px;
-  height: 15px;
-  font-size: 13px;
-  background: #ffdf72;
-  color: #102a32;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.pitch .jersey:has(select):is(:hover, :focus-within) {
-  outline: 2px solid #ffda52;
-  border-radius: 9px;
-  outline-offset: 1px;
+  width: 13px;
+  height: 13px;
+}
+.jersey:focus-within,
+.jersey:has(select):hover {
+  outline: 2px solid white;
 }
 .pitch .role-picker {
   position: absolute;
   inset: 0;
-  opacity: 0;
   width: 100%;
   height: 100%;
-  min-height: 0;
+  opacity: 0;
   padding: 0;
+  min-height: 0;
 }
-.linegrid .role-picker {
-  margin: 10px 0;
-  width: 100%;
+.pitch .taken .jersey {
+  background: #f0eefe;
+  border-color: transparent;
+  color: #222231;
 }
-.pitch.rows-5 .jersey {
-  width: clamp(42px, 6.6vh, 74px);
+.pitch .taken b {
+  font-size: 11px;
+  opacity: 0.76;
 }
-.pitch.rows-6 .jersey {
-  width: clamp(41px, 5.6vh, 65px);
+.pitch .fits .jersey {
+  background: #c4acff;
+  border: 1px solid #d4c1ff;
+  color: #19102e;
+  box-shadow: 0 0 0 4px #b993ff26;
 }
-.pitch .jersey b {
-  font-size: clamp(11px, 0.9vw, 16px);
+.pitch .unfit .jersey {
+  background: #ffd68e;
 }
-.pitch .taken .jersey b {
-  font-size: clamp(14px, 1.1vw, 18px);
+.signing {
+  font-size: 12px;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
 }
-@media (min-width: 901px) and (max-height: 820px) {
-  .draft:has(.pitch) {
-    gap: 6px;
-    padding-block: 10px;
+.pitch .seat small {
+  display: none;
+}
+.tactics-note {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tactics-note b {
+  color: var(--accent);
+}
+.bench h3 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.bench .players,
+.cricket-lines .players {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.bench .seat,
+.cricket-lines .seat {
+  font-size: 12px;
+  font-weight: 590;
+  background: var(--soft);
+  min-height: 32px;
+  gap: 6px;
+  border-radius: 7px;
+  padding: 5px 9px;
+  color: var(--muted);
+}
+.bench .seat strong,
+.cricket-lines .seat strong {
+  margin-left: auto;
+  color: var(--accent);
+}
+.cricket-lines {
+  gap: 12px;
+  align-content: space-evenly;
+}
+.cricket-lines .team-line {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 7px;
+}
+.cricket-lines h3 {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.cricket-lines h3 span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cricket-lines .seat {
+  min-height: 40px;
+}
+.cricket-lines .seat:only-child {
+  grid-column: span 2;
+}
+.cricket-lines .fits {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
+.cricket-lines .taken,
+.bench .taken {
+  color: var(--ink);
+}
+.cricket-lines .unfit small {
+  color: var(--warn);
+}
+@media (min-width: 861px) and (max-height: 790px) {
+  nav {
+    height: 58px;
   }
-  .pitch {
-    padding-block: 6px;
-    gap: 3px;
+  .auction-room {
+    padding: 14px 0;
+    --gap: 14px;
+    --pad: 20px;
   }
-  .pitch.rows-6 .seat:not(.taken):not(.fits) > span {
-    display: none;
+  .draft {
+    gap: 10px;
   }
-  .team-title .shape-picker {
-    min-height: 32px;
+  .pitch,
+  .cricket-lines {
+    min-height: 365px;
   }
-  .draft:has(.pitch) .bench .seat {
-    min-height: 32px;
+  .identity {
+    min-height: 112px;
+  }
+  .finance {
+    padding: 14px 0;
+  }
+  .cricket-lines {
+    gap: 7px;
+  }
+  .cricket-lines .seat {
+    min-height: 34px;
+  }
+  .auction-stage,
+  .draft {
+    min-height: min(630px, calc(100svh - 88px));
   }
 }
-@media (max-width: 1000px) {
-  .team-title .shape-picker {
-    font-size: 12px;
-    padding: 0 4px;
-    min-height: 36px;
-    max-width: 48%;
-  }
-  .tactics-note {
+@media (max-width: 1100px) {
+  .team-title small {
     font-size: 11px;
+    margin: 0;
   }
-  .pitch.rows-5 {
-    min-height: 440px;
+  .team-title .shape-picker {
+    max-width: 134px;
+    font-size: 12px;
+    padding-inline: 5px;
   }
-  .pitch.rows-6 {
-    min-height: 500px;
-  }
-}
-@media (max-width: 500px) {
-  .draft .team-title:has(select) {
-    display: grid;
-    grid-template-columns: 1fr auto;
+  .jersey {
+    min-width: 44px;
+    padding: 0 5px;
     gap: 1px;
   }
-  .team-title .shape-picker {
-    max-width: 175px;
-    grid-column: 2;
-    grid-row: 1/3;
-    font-size: 13px;
+  .jersey b,
+  .jersey strong {
+    font-size: 12px;
   }
-  .tactics-note {
-    flex-wrap: wrap;
-  }
-  .pitch .players {
-    gap: 3px;
-  }
-  .pitch .jersey {
-    max-width: 46px;
-  }
-  .pitch .seat {
+  .signing {
     font-size: 11px;
   }
-  .pitch .unfit small {
-    font-size: 10px;
-  }
-}
-
-.scout-request {
-  min-height: 34px;
-  max-width: 150px;
-  background: var(--surface);
-  color: var(--highlight);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  padding: 0 8px;
-  font-size: 13px;
-  box-shadow: 0 2px 0 var(--rule);
-}
-.scout-request:disabled {
-  opacity: 0.8;
-}
-.spotlight.marquee {
-  border-color: #deac31;
-  background: linear-gradient(
-    112deg,
-    color-mix(in srgb, #ffcd43 33%, var(--surface)),
-    var(--surface)
-  );
-}
-.marquee .window-note b {
-  background: #ffd653;
-  color: #372504;
-  padding: 5px 8px;
-  border-radius: 7px;
-}
-.bench .players {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-flow: row;
-  gap: 5px;
-}
-.bench .seat {
-  font-size: 12px;
-  padding: 5px;
-  gap: 4px;
-  min-height: 35px;
-}
-.bench .signing {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.bench .seat strong {
-  flex-shrink: 0;
-}
-@media (max-width: 600px) {
-  .scout-request {
-    min-height: 32px;
+  .bid-pad .limits {
     font-size: 12px;
-    padding: 0 5px;
-    max-width: 125px;
   }
-  .bench .players {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .local-switch {
+    padding: 0 6px;
+    font-size: 12px;
+    gap: 5px;
   }
-  .window-note strong {
+}
+@media (max-width: 860px) {
+  .auction-room {
+    width: min(94%, 620px);
+    --pad: clamp(14px, 4vw, 24px);
+    --gap: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 14px 0 20px;
+  }
+  .auction-stage {
+    min-height: min(660px, calc(100svh - 100px));
+  }
+  .team-toggle {
+    display: flex;
+  }
+  .auction-room.bid .draft {
+    display: none;
+  }
+  .auction-room.team {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: var(--pad);
+    border-radius: 16px;
+    margin: 10px auto;
+    gap: 10px;
+  }
+  .team .auction-stage {
+    display: contents;
+  }
+  .team .draft {
+    order: 3;
+    border: none;
+    padding: 0;
+    gap: 10px;
+  }
+  .team .stage-head {
+    order: 0;
+  }
+  .team .spotlight {
+    order: 1;
+    margin: 0;
+  }
+  .team .finance {
+    order: 2;
+    padding: 6px 0;
+  }
+  .team .bid-pad {
+    order: 4;
+  }
+  .team .identity {
+    min-height: 55px;
+  }
+  .team .identity h1 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .team .overall {
+    height: 54px;
+    width: 54px;
+  }
+  .team .overall strong {
+    font-size: 38px;
+  }
+  .team .countdown,
+  .team .stamp {
+    width: 50px;
+  }
+  .team .countdown strong {
+    font-size: 18px;
+  }
+  .team .attributes,
+  .team .bio p,
+  .team .overall span,
+  .team .balance-track {
+    display: none;
+  }
+  .team .finance strong {
+    font-size: 17px;
+    margin-top: 0;
+  }
+  .team .pitch {
+    min-height: 330px;
+  }
+  .team .jersey {
+    height: 34px;
+  }
+  .team .bid-pad {
+    position: sticky;
+    bottom: 0;
+    background: var(--panel);
+    padding-bottom: 8px;
+    z-index: 1;
+  }
+  .team .limits {
+    margin: 0 0 5px;
+  }
+  .team .raise-options button {
+    height: 47px;
+  }
+  .team .place-order button {
+    height: 46px;
+  }
+  .team .place-order {
+    margin-top: 7px;
+  }
+  .team .stage-tools {
     margin-left: auto;
   }
-  .marquee .window-note b {
-    padding: 4px;
+}
+@media (max-width: 600px) {
+  .auction-room {
+    padding: 10px 0;
+    --gap: clamp(14px, 2.4vh, 25px);
+  }
+  .auction-stage {
+    padding: var(--pad);
+    border-radius: 16px;
+    min-height: min(640px, calc(100svh - 80px));
+  }
+  .stage-head {
+    gap: 4px;
+  }
+  .lot-info {
+    font-size: 12px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .lot-info span {
+    font-size: 11px;
+  }
+  .lot-info i {
+    width: 6px;
+    height: 6px;
+  }
+  .stage-tools {
+    gap: 6px;
+    flex: none;
+  }
+  .team-toggle,
+  .scouting {
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .team-toggle {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .team-toggle svg,
+  .scouting svg {
+    width: 15px;
+  }
+  .scouting svg {
+    left: 6px;
+  }
+  .scout-request {
+    padding: 0 0 0 24px;
+    max-width: 124px;
+    height: 34px;
+  }
+  .identity {
+    gap: 10px;
+    min-height: 120px;
+  }
+  .bio h1,
+  .bio .long-name {
+    font-size: clamp(21px, 6vw, 31px);
+    line-height: 1.06;
+  }
+  .bio .long-name {
+    font-size: clamp(18px, 5.2vw, 24px);
+  }
+  .bio p {
+    font-size: 12px;
+  }
+  .badges {
+    gap: 3px;
+  }
+  .badges span {
+    margin-left: 0;
+    font-size: 11px;
+  }
+  .badges b {
+    padding: 2px 4px;
+    font-size: 10px;
+  }
+  .overall {
+    width: clamp(60px, 17vw, 82px);
+    height: clamp(85px, 24vw, 106px);
+  }
+  .overall strong {
+    font-size: clamp(42px, 12vw, 59px);
+  }
+  .overall span {
+    font-size: 9px;
+  }
+  .countdown,
+  .stamp {
+    width: clamp(54px, 15vw, 70px);
+  }
+  .countdown strong {
+    font-size: 20px;
+  }
+  .stamp {
+    font-size: 13px;
+  }
+  .attributes strong {
+    font-size: 17px;
+  }
+  .attributes small {
+    font-size: 10px;
+  }
+  .finance {
+    gap: 4%;
+    padding: 20px 0;
+  }
+  .finance span {
+    font-size: 11px;
+  }
+  .finance strong {
+    font-size: clamp(17px, 5vw, 22px);
+  }
+  .finance .price strong {
+    font-size: clamp(20px, 6.5vw, 29px);
+  }
+  .raise-options,
+  .place-order {
+    gap: 7px;
+  }
+  .place-order {
+    margin-top: 9px;
+  }
+  .raise-options b {
+    font-size: 17px;
+  }
+  .pass-lot,
+  .hammer {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .pass-lot svg {
+    width: 16px;
+  }
+  .limits {
+    gap: 5px;
+  }
+  .limits span b {
+    margin-left: 1px;
+  }
+  .team .jersey {
+    padding: 0 4px;
+    min-width: 39px;
+  }
+  .team .pitch {
+    padding: 9px 4px;
+  }
+  .team .jersey svg {
+    width: 10px;
+  }
+  .team .jersey strong,
+  .team .jersey b {
+    font-size: 11px;
+  }
+  .team .team-title h2 {
+    font-size: 15px;
+  }
+  .team .tactics-note {
+    font-size: 11px;
+  }
+  .cricket-lines .seat,
+  .bench .seat {
+    padding: 4px 6px;
   }
 }
-@media (max-height: 760px) and (min-width: 901px) {
-  .auction-room .window-note {
-    margin-bottom: 7px;
+@media (max-width: 360px), (max-width: 600px) and (max-height: 690px) {
+  .auction-room {
+    --pad: 11px;
+    --gap: 12px;
   }
-  .auction-room .identity {
-    margin-block: 6px;
+  .identity {
+    min-height: 107px;
+    gap: 6px;
+  }
+  .attributes small {
+    font-size: 9px;
+  }
+  .finance {
+    padding: 14px 0;
+  }
+  .limits:has(.local-switch) > b,
+  .team-toggle svg,
+  .scouting svg {
+    display: none;
+  }
+  .scout-request {
+    padding-left: 6px;
+  }
+  .raise-options button {
+    height: 54px;
+  }
+  .pass-lot,
+  .hammer {
+    height: 48px;
+  }
+}
+@media (min-width: 861px) {
+  .auction-stage {
+    min-height: clamp(570px, calc(100svh - 132px), 780px);
+  }
+  .draft {
+    gap: 12px;
+  }
+  .draft:has(.bench) .pitch {
+    min-height: 340px;
+  }
+  .draft:has(.bench) .cricket-lines {
+    min-height: auto;
+    gap: 9px;
+  }
+  .draft:has(.bench) .cricket-lines .seat {
+    min-height: 34px;
+  }
+}
+@media (min-width: 861px) and (max-height: 790px) {
+  .auction-stage {
+    min-height: min(660px, calc(100svh - 88px));
+  }
+  .draft:has(.bench) .pitch {
+    min-height: 298px;
+  }
+  .draft:has(.bench) .cricket-lines {
+    gap: 6px;
+  }
+}
+@media (max-width: 860px) {
+  .auction-stage {
+    min-height: min(695px, calc(100svh - 88px));
+  }
+  .auction-room.team {
+    gap: 7px;
+  }
+  .team .team-title .shape-picker {
+    min-height: 34px;
+  }
+  .team .draft {
+    gap: 7px;
+  }
+  .team .pitch {
+    min-height: clamp(250px, calc(100svh - 465px), 430px);
+    padding-block: 7px;
+  }
+  .team .pitch .jersey {
+    height: 30px;
+  }
+  .team .pitch .seat {
+    gap: 1px;
+  }
+  .team .pitch .signing {
+    font-size: 10px;
+  }
+  .team .bid-pad {
+    box-shadow: 0 12px var(--panel);
+  }
+  .team .tactics-note {
+    font-size: 11px;
+  }
+  .team .finance {
+    padding: 4px 0;
+  }
+  .team .finance strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 600px) and (min-height: 700px) {
+  .bid .overall {
+    width: clamp(68px, 19vw, 86px);
+    height: 105px;
+  }
+  .bid .overall strong {
+    font-size: clamp(48px, 14vw, 68px);
+  }
+  .bid .countdown {
+    width: clamp(59px, 16vw, 80px);
+  }
+  .bid .countdown strong {
+    font-size: 23px;
+  }
+  .bid .attributes {
+    margin-top: 28px;
+  }
+  .bid .attributes small {
+    font-size: 10px;
+  }
+  .bid .attributes strong {
+    font-size: 19px;
+  }
+  .bid .finance {
+    padding-block: 23px;
+  }
+  .bid .place-order button {
+    height: 58px;
+  }
+  .bid .raise-options button {
+    height: 66px;
+  }
+}
+@media (max-width: 390px) {
+  .team-toggle svg {
+    display: none;
+  }
+  .team-toggle {
+    padding: 0 7px;
+  }
+  .team .team-title small {
+    display: none;
+  }
+  .team .jersey:has(strong) svg {
+    display: none;
+  }
+  .team .team-title .shape-picker {
+    max-width: 130px;
+  }
+  .tactics-note {
+    gap: 4px;
+  }
+}
+.mismatch-key,
+.cricket-lines .unfit strong {
+  color: var(--warn);
+}
+.cricket-lines .unfit {
+  outline: 1px solid var(--warn);
+}
+.fit-hint {
+  display: none;
+}
+@media (max-width: 860px) {
+  .bid .fit-hint {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    color: var(--accent);
+    align-items: center;
+    font-size: 12px;
+    margin-top: 18px;
+  }
+  .fit-hint span {
+    color: var(--muted);
+    border-left: 1px solid var(--line);
+    padding-left: 10px;
+  }
+  .team .cricket-lines {
+    min-height: 0;
+    gap: 9px;
+  }
+  .team .cricket-lines .seat {
+    min-height: 31px;
+  }
+  .team .cricket-lines .team-line {
+    gap: 5px;
+  }
+}
+@media (max-width: 600px) {
+  .bid .attributes {
+    margin-top: 16px;
+  }
+  .lineup .shape-picker,
+  .team .team-title .shape-picker {
+    padding-inline: 4px;
+    max-width: 142px;
+  }
+  .limits:has(.local-switch) > b {
+    font-size: 11px;
+  }
+}
+@media (max-height: 680px) and (max-width: 600px) {
+  .bid .fit-hint {
+    margin-top: 9px;
+  }
+  .bid .attributes {
+    margin-top: 8px;
   }
 }

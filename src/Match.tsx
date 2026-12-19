@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { RunReport } from "./Challenge";
 import { play, type Cue } from "./audio";
-import { motion } from "framer-motion";
+
 import { FastForward, Share2, Trophy, RotateCw, Radio } from "lucide-react";
 import { simulate, overs, type Result, type Innings } from "./sim";
 import {
@@ -228,10 +228,9 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
   const log = (
     <section className="panel feed">
       {(done ? events : events.slice(1, 5)).map((e, i) => (
-        <motion.div
+        <div
           key={events.length - i}
-          initial={i === 0 ? { opacity: 0.1, x: -6 } : false}
-          animate={{ opacity: 1, x: 0 }}
+
           className={e.big ? "big" : ""}
         >
           <small>
@@ -239,7 +238,7 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
             {e.side !== undefined ? " · P" + (e.side + 1) : ""}
           </small>
           <span>{e.text}</span>
-        </motion.div>
+        </div>
       ))}
     </section>
   );

@@ -49,7 +49,6 @@ self.onfetch=e=>{
       output: {
         manualChunks: {
           network: ["peerjs"],
-          motion: ["framer-motion"],
           react: ["react", "react-dom"],
         },
       },
