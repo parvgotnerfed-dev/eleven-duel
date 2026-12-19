@@ -45,6 +45,7 @@ export const RAISES = [10, 25, 50] as const;
 export const money = (m: Mode, n: number) =>
   (m === "Football" ? "$" : "₹") + n.toLocaleString("en-US") + "M";
 export type Action =
+  | { type: "pause" | "resume" }
   | { type: "offer"; amount: number; index: number }
   | { type: "retry" }
   | { type: "scout"; role: string; remaining: number }
@@ -60,6 +61,7 @@ export interface Sale {
   stage?: Game["stage"];
 }
 export interface Game {
+  paused?: { by: Side; left: number; ready: Pair<boolean> };
   mode: Mode;
   seed: number;
   phase: "auction" | "sold" | "lineup" | "match" | "verdict";
@@ -279,6 +281,7 @@ export function limit(g: Game, s: Side) {
 export function eligible(g: Game, s: Side) {
   return (
     g.phase === "auction" &&
+    !g.paused &&
     !g.challenge &&
     !g.folded[s] &&
     g.leader !== s &&
@@ -305,6 +308,7 @@ function auto(g: Game, s: Side) {
 export function canScout(g: Game, s: Side) {
   return (
     !g.challenge &&
+    !g.paused &&
     (g.phase === "auction" || g.phase === "sold") &&
     !g.recallsStarted &&
     g.scouts[s] > 0 &&
@@ -509,6 +513,23 @@ export function update(
   a?: Action,
   now = Date.now(),
 ): Game {
+  // A pause stores duration, never the wall clock of either client.
+  if (state.paused) {
+    if (a?.type !== "resume" || state.paused.ready[s]) return state;
+    const ready: Pair<boolean> = [...state.paused.ready];
+    ready[s] = true;
+    // Keep the revision stable until both votes arrive, even if simultaneous.
+    if (!state.ai && !ready.every(Boolean))
+      return { ...state, paused: { ...state.paused, ready } };
+    const g = {
+      ...state,
+      revision: state.revision + 1,
+      end: state.paused.left ? now + state.paused.left : 0,
+    };
+    delete g.paused;
+    return g;
+  }
+  if (a?.type === "resume") return state;
   const expired = state.end > 0 && now >= state.end;
   if (!expired && !a) return state;
   const g = structuredClone(state);
@@ -518,6 +539,16 @@ export function update(
     return g;
   }
   if (!a) return state;
+  if (a.type === "pause") {
+    if (state.phase !== "auction" && state.phase !== "sold") return state;
+    g.paused = {
+      by: s,
+      left: state.end ? state.end - now : 0,
+      ready: [false, false],
+    };
+    g.end = 0;
+    return g;
+  }
   if (
     g.challenge &&
     a.type === "retry" &&

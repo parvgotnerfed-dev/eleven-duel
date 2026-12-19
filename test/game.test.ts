@@ -384,3 +384,42 @@ for (const mode of modes) {
     },
   );
 }
+
+for (const mode of modes) {
+  test(
+    mode + " pauses freeze the exact lot, scout queue, bid and sold interval",
+    () => {
+      let g = createGame(mode, 21, 0, "Hard");
+      const role = mode === "Football" ? "CAM" : "WK";
+      g = update(g, 0, { type: "scout", remaining: 3, role }, 1);
+      g = update(g, 0, { type: "bid", add: 0 }, 300);
+      const frozen = update(g, 0, { type: "pause" }, 3210);
+      assert.equal(frozen.end, 0);
+      assert.equal(eligible(frozen, 1), false);
+      assert.equal(update(frozen, 0, undefined, 99999), frozen);
+      assert.equal(update(frozen, 1, { type: "bid", add: 50 }, 99999), frozen);
+      assert.equal(update(frozen, 0, { type: "pause" }, 99999), frozen);
+      const resumed = update(frozen, 0, { type: "resume" }, 103210);
+      assert.deepEqual(resumed, {
+        ...g,
+        revision: g.revision + 2,
+        end: 108300,
+      });
+      const sold = update(resumed, 1, { type: "pass" }, 103500);
+      assert.equal(sold.phase, "sold");
+      const wait = update(sold, 0, { type: "pause" }, 104000);
+      const next = update(wait, 0, { type: "resume" }, 304000);
+      assert.equal(next.end, sold.end + 200000);
+      assert.equal(update(next, 0, undefined, next.end).stage, "Scout");
+    },
+  );
+}
+test("pausing an untimed offer never creates a countdown", () => {
+  const g = createGame("Football", 73, 0, "Impossible");
+  const p = update(g, 0, { type: "pause" }, 50);
+  assert.equal(update(p, 0, { type: "offer", index: 0, amount: 0 }, 60), p);
+  assert.deepEqual(update(p, 0, { type: "resume" }, 5000), {
+    ...g,
+    revision: 2,
+  });
+});

@@ -132,6 +132,13 @@ for (const mode of ["Football", "Cricket"] as const)
       await act(async () => clients[1].act(1, { type: "bid", add: 25 }));
       same();
       assert.equal(clients[0].game!.leader, 1);
+      await act(async () => clients[1].act(1, { type: "pause" }));
+      same();
+      const frozen = clients[0].game!.paused!;
+      assert.equal(frozen.by, 1);
+      assert.ok(frozen.left > 0 && frozen.left <= 8000);
+      await act(async () => clients[0].act(0, { type: "bid", add: 10 }));
+      assert.equal(clients[1].game!.leader, 1);
       await act(async () => roots[1].unmount());
       assert.equal(clients[0].link, "lost");
       await mount(1);
@@ -143,6 +150,17 @@ for (const mode of ["Football", "Cricket"] as const)
       let now = clock();
       Date.now = () => now;
       try {
+        now += 90000;
+        await act(async () => timers.forEach((fn) => fn()));
+        same();
+        assert.deepEqual(clients[1].game!.paused, frozen);
+        await act(async () => clients[0].act(0, { type: "resume" }));
+        same();
+        assert.deepEqual(clients[1].game!.paused!.ready, [true, false]);
+        await act(async () => clients[1].act(1, { type: "resume" }));
+        same();
+        assert.equal(clients[0].game!.paused, undefined);
+        assert.equal(clients[0].game!.end, now + frozen.left);
         for (let i = 0; i < 150; i++) {
           const g = clients[0].game!;
           if (g.phase === "lineup") break;

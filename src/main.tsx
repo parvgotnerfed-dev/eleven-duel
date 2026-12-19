@@ -7,7 +7,10 @@ import {
   DoorOpen,
   ScanSearch,
   ChevronDown,
-  ArrowUpRight,
+  Trophy,
+  Pause,
+  Play,
+  Wallet,
   Check,
   ChevronRight,
   CircleHelp,
@@ -81,7 +84,7 @@ function Modal({
   children,
 }: {
   title: string;
-  close: () => void;
+  close?: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -91,17 +94,26 @@ function Modal({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        close?.();
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget) close?.();
       }}
     >
       <section>
-        <div className="row mb-5">
+        <div className="row dialog-top mb-5">
+          {(title === "Football" || title === "Cricket") && (
+            <Mascot mode={title} />
+          )}
           <h2>{title}</h2>
-          <button aria-label="Close" className="icon" onClick={close}>
-            <X />
-          </button>
+          {close && (
+            <button aria-label="Close" className="icon" onClick={close}>
+              <X />
+            </button>
+          )}
         </div>
         {children}
       </section>
@@ -109,10 +121,71 @@ function Modal({
   );
 }
 const standalone = location.protocol === "file:";
-const art = { Football: "./football.webp", Cricket: "./cricket.webp" };
-function PosterArt({ mode }: { mode: Mode }) {
+import mascots from "./duel.webp";
+function Mascot({ mode }: { mode: Mode }) {
   return (
-    <img className="cover-image" src={art[mode]} alt="" draggable={false} />
+    <span className={"mascot " + mode} aria-hidden="true">
+      <img src={mascots} alt="" draggable={false} />
+    </span>
+  );
+}
+function Wordmark() {
+  return (
+    <div className="intro">
+      <h1>
+        <span>Eleven</span> <em>Duel</em>
+        <svg viewBox="0 0 560 150" fill="none" aria-hidden>
+          <g
+            stroke="#211936"
+            strokeWidth="4"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            <path fill="#ffca32" d="m37 29-34 29 21 2-16 33 42-40-22 1z" />
+            <path
+              fill="#ff84ae"
+              d="M502 26q20 1 27-21 0 23 23 28-22 3-26 24-4-22-24-31Z"
+            />
+            <path d="M521 71l17-6m-15 18 26 5m-33 9 14 13" />
+            <path d="M47 101l-16 10m26 3-8 13" />
+          </g>
+          <path
+            d="M291 132Q363 119 496 122L483 127Q384 127 302 139Z"
+            fill="#8754ef"
+          />
+        </svg>
+      </h1>
+      <p>Outbid your rival. Build your dream XI.</p>
+    </div>
+  );
+}
+function FieldNotes() {
+  return (
+    <svg
+      aria-hidden
+      className="field-notes"
+      viewBox="0 0 1200 660"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <g transform="translate(35,122) rotate(-16)">
+        <circle cx="15" cy="14" r="13" />
+        <path d="m69 31 18-16m-19-3 17 21M5 96l22-22m-22-1 20 23" />
+        <path strokeDasharray="6 10" d="M44 125Q127 106 122 17Q121-61 210-56" />
+        <path d="m190-74 24 18-25 11" />
+      </g>
+      <g transform="translate(992,24) rotate(8)">
+        <path
+          strokeDasharray="7 10"
+          d="M10 5Q132-10 101 54Q79 86 68 58Q61 27 127 46Q187 60 170 147"
+        />
+        <path d="m156 121 13 30 24-22m-24-112 20-20m-19-2 17 23" />
+      </g>
+      <path d="M65 479q0 33 34 37-30 2-34 33-2-33-34-37 31-3 34-33zm51 80 8 18m-15-5 21-6M1116 485l31-35-6 32 21-3-42 54 15-48Z" />
+    </svg>
   );
 }
 function Home({
@@ -128,7 +201,7 @@ function Home({
     [copied, setCopied] = useState(false);
   const [screen, setScreen] = useState<"lobby" | "setup" | "join">("lobby");
   const [difficulty, setDifficulty] = useState<Difficulty>("Medium");
-  const [online, setOnline] = useState(false);
+
   const wait = r.link === "waiting",
     err = r.link === "error";
   const join = (
@@ -166,126 +239,104 @@ function Home({
   );
   return (
     <main className="lobby">
-      {screen !== "setup" ? (
-        <>
-          <div className="intro row">
-            <div>
-              <h1>Choose your sport</h1>
-              <p>Outbid your rival. Build your dream XI.</p>
-            </div>
-            {!standalone && (
-              <button
-                className="secondary join"
-                onClick={() => setScreen("join")}
-              >
-                <DoorOpen /> Join room
-              </button>
-            )}
-          </div>
-          <div className="posters">
-            {(["Football", "Cricket"] as const).map((m) => (
-              <button
-                className={"poster " + m}
-                key={m}
-                onClick={() => {
-                  change(m);
-                  setOnline(false);
-                  setScreen("setup");
-                }}
-              >
-                <PosterArt mode={m} />
-                <span className="poster-foot">
-                  <b>{m}</b>
-                  <span>
-                    <ArrowUpRight />
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-          {screen === "join" && r.link === "home" && (
-            <Modal title="Join a room" close={() => setScreen("lobby")}>
-              {join}
-            </Modal>
-          )}
-        </>
-      ) : (
-        <>
-          <button className="back soft" onClick={() => setScreen("lobby")}>
-            <ArrowLeft /> Change sport
+      <FieldNotes />
+      <Wordmark />
+      <div className="posters">
+        {(["Football", "Cricket"] as const).map((m) => (
+          <button
+            key={m}
+            className={"poster " + m}
+            onClick={() => {
+              change(m);
+              setScreen("setup");
+            }}
+          >
+            <span className="scene">
+              <Mascot mode={m} />
+            </span>
+            <span className="poster-foot">
+              <b>{m}</b>
+              <span>
+                <ArrowRight />
+              </span>
+            </span>
           </button>
-          <div className="setup">
-            <section className={"setup-art " + mode}>
-              <PosterArt mode={mode} />
-              <h1>{mode}</h1>
-            </section>
-            <div className="setup-form">
-              <h2>Set up your game</h2>
-              {!standalone && (
-                <div className="tabs">
-                  <button
-                    aria-pressed={!online}
-                    onClick={() => setOnline(false)}
-                  >
-                    <Bot /> Vs AI
-                  </button>
-                  <button aria-pressed={online} onClick={() => setOnline(true)}>
-                    <Users /> Online
-                  </button>
-                </div>
-              )}
-              {online ? (
-                <div className="online-menu">
-                  <button
-                    className="primary wide"
-                    onClick={() => void r.online(mode)}
-                  >
-                    <Plus /> Create room
-                  </button>
-                  <div className="divider">or join a friend</div>
-                  {join}
-                </div>
-              ) : (
-                <>
-                  <h3>Difficulty</h3>
-                  <div className="levels">
-                    {difficulties.map((d) => (
-                      <button
-                        key={d}
-                        aria-pressed={d === difficulty}
-                        onClick={() => setDifficulty(d)}
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="level-tip">
-                    {
-                      {
-                        Easy: "A relaxed opponent who lets bargains slip.",
-                        Medium:
-                          "Builds a balanced XI and competes for star players.",
-                        Hard: "Targets scarce roles and adapts to your budget.",
-                        Impossible:
-                          "11 untimed pairs. A perfect bot. One wrong offer can cost you the game.",
-                      }[difficulty]
-                    }
-                  </p>
-                  <button
-                    className="primary wide start-solo"
-                    onClick={() => r.solo(mode, difficulty)}
-                  >
-                    Start solo <ArrowRight />
-                  </button>
-                </>
-              )}
-              <button className="local-link wide" onClick={() => r.local(mode)}>
-                <Smartphone /> Pass &amp; Play <span>One device</span>
-                <ChevronRight />
-              </button>
+        ))}
+      </div>
+      {!standalone && (
+        <button className="secondary join" onClick={() => setScreen("join")}>
+          <DoorOpen />
+          Join room
+        </button>
+      )}
+      {screen === "join" && r.link === "home" && (
+        <Modal title="Join a room" close={() => setScreen("lobby")}>
+          {join}
+        </Modal>
+      )}
+      {screen === "setup" && r.link === "home" && (
+        <Modal title={mode} close={() => setScreen("lobby")}>
+          <div className="game-menu">
+            <h3>
+              <Bot />
+              Play vs AI
+            </h3>
+            <div className="levels">
+              {difficulties.map((d) => (
+                <button
+                  key={d}
+                  aria-pressed={d === difficulty}
+                  onClick={() => setDifficulty(d)}
+                >
+                  {d}
+                </button>
+              ))}
             </div>
+            <p className="level-tip">
+              {
+                {
+                  Easy: "A relaxed opponent who lets bargains slip.",
+                  Medium: "Builds a balanced XI and competes for star players.",
+                  Hard: "Targets scarce roles and adapts to your budget.",
+                  Impossible:
+                    "11 untimed pairs. A perfect bot. One wrong offer can cost you the game.",
+                }[difficulty]
+              }
+            </p>
+            <button
+              className="primary wide start-solo"
+              onClick={() => r.solo(mode, difficulty)}
+            >
+              Start solo <ArrowRight />
+            </button>
+            <h3>
+              <Users />
+              Play with a friend
+            </h3>
+            {!standalone && (
+              <div className="room-actions">
+                <button
+                  className="secondary"
+                  onClick={() => void r.online(mode)}
+                >
+                  <Plus />
+                  Create room
+                </button>
+                <button className="secondary" onClick={() => setScreen("join")}>
+                  <DoorOpen />
+                  Join room
+                </button>
+              </div>
+            )}
+            <button
+              className="local-link wide secondary"
+              onClick={() => r.local(mode)}
+            >
+              <Smartphone /> Pass &amp; Play <span>One device</span>
+              <ChevronRight />
+            </button>
           </div>
-        </>
+        </Modal>
       )}
       {r.link !== "home" && (
         <Modal
@@ -489,6 +540,13 @@ function DraftBoard({ g, side, r }: ManagerProps) {
       >
         {pitch ? (
           <div className="jersey">
+            <svg className="kit" viewBox="0 0 68 56" aria-hidden>
+              <path d="M22 3Q34 10 46 3L57 7 66 22 57 28 54 24V53H14V24L11 28 2 22 11 7Z" />
+              <path
+                className="collar"
+                d="M22 3Q34 23 46 3M4 19l10 6M64 19l-10 6"
+              />
+            </svg>
             <b>{position}</b>
             {player && <strong>{player.overall}</strong>}
             {roleChoices(g.shapes[side], teamSlots(g, side), i).length > 1 && (
@@ -499,7 +557,10 @@ function DraftBoard({ g, side, r }: ManagerProps) {
         ) : null}
         {player ? (
           <>
-            <span className="signing">{pitch ? short : player.name}</span>
+            <span className="signing">
+              {pitch && <b>{position}</b>}
+              {pitch ? short : player.name}
+            </span>
             {!pitch && <strong>{player.overall}</strong>}
             {mismatch && (
               <small title="Out of position">{naturalRoles(player)[0]}</small>
@@ -720,7 +781,7 @@ function Auction({ g, r }: LiveProps) {
       : !canAct(localSide) && canAct(other(localSide))
         ? other(localSide)
         : localSide;
-  const ms = Math.max(0, g.end - r.now),
+  const ms = g.paused?.left ?? Math.max(0, g.end - r.now),
     seconds = Math.ceil(ms / 1000),
     remaining = Math.min(1, ms / (g.bid ? 8000 : 15000));
   const urgent = !sold && seconds <= 4;
@@ -883,6 +944,7 @@ function Auction({ g, r }: LiveProps) {
           {([side, other(side)] as const).map((s, i) => (
             <div key={s} className={i ? "rival-purse" : "funds"}>
               <span>
+                <Wallet />
                 {r.isLocal ? manager(g, s) : i ? "Opponent" : "Your budget"}
               </span>
               <strong>{money(g.mode, g.cash[s])}</strong>
@@ -1091,6 +1153,8 @@ function App() {
     ),
     [volume, setVolume] = useState(enabled);
   const mode = g?.mode ?? choice;
+  const inAuction = g && (g.phase === "auction" || g.phase === "sold");
+  const online = r.link === "host" || r.link === "guest";
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [
@@ -1127,12 +1191,7 @@ function App() {
               }
             }}
           >
-            <svg className="brand-mark" viewBox="0 0 44 38" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M8 3h16L13 35H2l8-23H4zm20 0h16L33 35H22l8-23h-6z"
-              />
-            </svg>
+            <Trophy className="brand-mark" aria-hidden />
             <span>
               ELEVEN <em>DUEL</em>
             </span>
@@ -1142,6 +1201,16 @@ function App() {
               <small className="match-type max-sm:hidden">
                 {g.ai ? "AI · " + g.ai : r.isLocal ? "Local" : r.room} · {mode}
               </small>
+            )}
+            {inAuction && (
+              <button
+                className="pause-button"
+                aria-label="Pause auction"
+                onClick={() => r.act(r.me, { type: "pause" })}
+              >
+                <Pause fill="currentColor" />
+                Pause
+              </button>
             )}
             <button
               className="soft help"
@@ -1160,7 +1229,7 @@ function App() {
                 document.documentElement.dataset.theme = theme;
                 document
                   .querySelector('meta[name="theme-color"]')
-                  ?.setAttribute("content", dark ? "#f4f5fa" : "#0d0e12");
+                  ?.setAttribute("content", dark ? "#fff8e9" : "#19172c");
                 try {
                   localStorage.setItem("duel-theme", theme);
                 } catch {}
@@ -1209,6 +1278,56 @@ function App() {
           <Match g={g} r={r} leave={leave} />
         )}
       </div>
+      {g?.paused && r.link !== "lost" && !modal && (
+        <Modal title="Auction paused">
+          <div className="intermission">
+            <Mascot mode={mode} />
+            <h3>{roster[g.pool[g.index]].name}</h3>
+            <p>
+              {g.phase === "sold"
+                ? "Lot closed"
+                : g.challenge
+                  ? "Your offer is on hold"
+                  : money(mode, price(g)) +
+                    " · " +
+                    Math.ceil(g.paused.left / 1000) +
+                    "s remaining"}
+            </p>
+            {online && (
+              <p>
+                {g.paused.ready[other(r.me)]
+                  ? "Your opponent is ready."
+                  : (g.paused.by === r.me
+                      ? "You paused. "
+                      : "Your opponent paused. ") +
+                    "Both managers must be ready to resume."}
+              </p>
+            )}
+            <button
+              className="primary wide resume"
+              disabled={g.paused.ready[r.me]}
+              onClick={() => r.act(r.me, { type: "resume" })}
+            >
+              <Play fill="currentColor" />
+              {online
+                ? g.paused.ready[r.me]
+                  ? "Waiting for opponent"
+                  : "Ready to resume"
+                : "Resume auction"}
+            </button>
+            <div className="row">
+              <button className="soft" onClick={() => setModal("rules")}>
+                <CircleHelp />
+                How to play
+              </button>
+              <button className="soft exit" onClick={() => setModal("leave")}>
+                <LogOut />
+                Leave game
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {modal === "rules" && (
         <Modal title="How to play" close={() => setModal(null)}>
           <div className="rules">
@@ -1230,6 +1349,10 @@ function App() {
                 "45 main lots include three surprise stars rated 93+. Buy 11–15 players at your own pace. Your bid limit keeps 20M per missing starter. Choose a position under Scout to add a shared bonus lot. Each manager has three requests, one pending at a time.",
               ],
               [
+                "Pausing",
+                "Tap Pause in the top bar to freeze the lot and any current bid. In online games, both managers must select Ready to resume. You can read these rules while paused.",
+              ],
+              [
                 "After lot 45",
                 "Up to three top unsold players return once. If an XI is short, fresh players in missing roles go to auction. Both sides can bid up to 15 players. Nobody signs automatically. Finish your XI before the transfer pool runs out.",
               ],
@@ -1241,7 +1364,7 @@ function App() {
                 "Set tactics",
                 "You share 60s and both must lock an XI. " +
                   (mode === "Football"
-                    ? "Open Squad on a phone. Choose your formation above the pitch. Tap an arrow on the pitch to change a role. A new formation resets individual edits. Changes carry into the final XI. The clock keeps running."
+                    ? "Open Squad on a phone. Choose your formation above the pitch. Tap a shirt marked with an arrow to change its role. A new formation resets individual edits. Changes carry into the final XI. The clock keeps running."
                     : "Pick a keeper, five bowlers and a left-right top order. Save finishers for late overs."),
               ],
               [

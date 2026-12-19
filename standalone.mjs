@@ -15,14 +15,7 @@ const result = await build({
     chunkSizeWarningLimit: 900,
   },
 });
-const js = result.output
-  .find((x) => x.type === "chunk")
-  .code.replace(
-    /\.\/(football|cricket)\.webp/g,
-    (_, sport) =>
-      "data:image/webp;base64," +
-      readFileSync("public/" + sport + ".webp").toString("base64"),
-  );
+const js = result.output.find((x) => x.type === "chunk").code;
 const css = result.output.find((x) => x.fileName.endsWith(".css")).source;
 const html = readFileSync("index.html", "utf8")
   .replace(/<link rel="icon"[^>]*>/, "")

@@ -4,9 +4,11 @@ A two-manager football and T20 auction game. React, TypeScript, Vite, Tailwind a
 
 ## Play
 
-[Play Eleven Duel](https://parvgotnerfed-dev.github.io/eleven-duel/). Choose Football or Cricket. Pick a difficulty under Vs AI, select Online to create a room or use Pass & Play on one device. Join a room directly from the lobby with a four-letter code. The host selects the sport. The first lot opens when the guest connects. Keep both tabs open.
+[Play Eleven Duel](https://parvgotnerfed-dev.github.io/eleven-duel/). Choose Football or Cricket. Pick a difficulty under Play vs AI, choose Create room or use Pass & Play on one device. Join a room directly from the lobby with a four-letter code. The host selects the sport. The first lot opens when the guest connects. Keep both tabs open.
 
 The roster contains 363 footballers and 386 cricketers. Ratings are peak-era game estimates. A rematch draws fresh lots, with preference given to players who did not feature in the last game. The higher team strength wins every completed game. Equal strengths draw.
+
+Use **Pause** in the top bar during any auction, including Impossible. The current player, bid, remaining clock and any pending AI response freeze. In solo or Pass & Play, choose **Resume auction**. Online, either player can pause and both must choose **Ready to resume**. The game stays paused through a guest reconnect.
 
 ### Standard auction
 

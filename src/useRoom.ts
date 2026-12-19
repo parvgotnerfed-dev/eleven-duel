@@ -20,7 +20,7 @@ const code = () =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
 // Both peers simulate locally. Keep older scoring rules out of new rooms.
-const prefix = "eleven-duel-v9-";
+const prefix = "eleven-duel-v10-";
 type Link =
   | "home"
   | "local"
@@ -64,7 +64,8 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     peer = useRef<Peer | null>(null),
     epoch = useRef(0),
     offset = useRef(0),
-    pause = useRef(0),
+    disconnectedAt = useRef(0),
+    botRemaining = useRef(Infinity),
     guest = useRef(false),
     ticket = useRef(""),
     botDue = useRef(Infinity);
@@ -72,8 +73,19 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     if (current.current === next) return;
     const prev = current.current;
     current.current = next;
-    if (!prev || prev.seed !== next.seed || prev.revision !== next.revision)
-      botDue.current = next.ai ? Date.now() + aiDelay(next.ai) : Infinity;
+    const now = Date.now();
+    if (next.paused && !prev?.paused) {
+      botRemaining.current = Math.max(0, botDue.current - now);
+      botDue.current = Infinity;
+    } else if (prev?.paused && !next.paused) {
+      botDue.current = now + botRemaining.current;
+      setNow(now + offset.current);
+    } else if (
+      !prev ||
+      prev.seed !== next.seed ||
+      prev.revision !== next.revision
+    )
+      botDue.current = next.ai ? now + aiDelay(next.ai) : Infinity;
     setGame(next);
     if (!guest.current && connection.current?.open)
       connection.current.send({
@@ -102,7 +114,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     setError("");
     setStatus("");
     offset.current = 0;
-    pause.current = 0;
+    disconnectedAt.current = 0;
     ticket.current = "";
     guest.current = false;
     setLink("home");
@@ -123,7 +135,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
   }
   function act(side: Side, action: Action) {
     const g = current.current;
-    if (!g || pause.current || (g.ai && side !== 0)) return;
+    if (!g || disconnectedAt.current || (g.ai && side !== 0)) return;
     if (guest.current) {
       if (connection.current?.open)
         connection.current.send({
@@ -138,6 +150,8 @@ export function useRoom(loadPeer = () => import("peerjs")) {
       return;
     }
     let next = update(g, side, action);
+    if (link === "local" && action.type === "resume" && next.paused)
+      next = update(next, side === 0 ? 1 : 0, action);
     if (
       (link === "local" || !!g.ai) &&
       (action.type === "skip" || action.type === "rematch") &&
@@ -235,11 +249,14 @@ export function useRoom(loadPeer = () => import("peerjs")) {
                     ...g,
                     end:
                       g.end &&
-                      g.end + (pause.current ? Date.now() - pause.current : 0),
+                      g.end +
+                        (disconnectedAt.current
+                          ? Date.now() - disconnectedAt.current
+                          : 0),
                   }
                 : createGame(mode),
             );
-            pause.current = 0;
+            disconnectedAt.current = 0;
           }
         });
         dc.on("data", (data) => {
@@ -268,6 +285,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
               packet.action &&
               (g.phase !== "auction" ||
                 packet.revision === g.revision ||
+                packet.action.type === "pause" ||
                 packet.action.type === "scout" ||
                 packet.action.type === "shape" ||
                 packet.action.type === "position")
@@ -286,7 +304,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
             setError("Opponent left the room.");
             return;
           }
-          pause.current = Date.now();
+          disconnectedAt.current = Date.now();
           setLink("lost");
         });
       }
@@ -394,7 +412,8 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     window.addEventListener("popstate", route);
     const tick = window.setInterval(() => {
       const g = current.current;
-      if (!g || pause.current || g.phase === "verdict") return;
+      if (!g || g.paused || disconnectedAt.current || g.phase === "verdict")
+        return;
       const t = Date.now() + offset.current;
       setNow(t);
       if (!guest.current && g.end > 0 && t >= g.end)
