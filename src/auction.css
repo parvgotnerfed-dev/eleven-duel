@@ -1418,11 +1418,7 @@
     width: 52px;
   }
 }
-.draft .reserve-note {
-  font-size: 12px;
-  color: var(--warn);
-  font-weight: 670;
-}
+
 .deal-book {
   margin: 16px auto;
 }
@@ -1593,5 +1589,80 @@
   }
   .pitch .unfit small {
     font-size: 10px;
+  }
+}
+
+.scout-request {
+  min-height: 34px;
+  max-width: 150px;
+  background: var(--surface);
+  color: var(--highlight);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 0 8px;
+  font-size: 13px;
+  box-shadow: 0 2px 0 var(--rule);
+}
+.scout-request:disabled {
+  opacity: 0.8;
+}
+.spotlight.marquee {
+  border-color: #deac31;
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, #ffcd43 33%, var(--surface)),
+    var(--surface)
+  );
+}
+.marquee .window-note b {
+  background: #ffd653;
+  color: #372504;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+.bench .players {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 5px;
+}
+.bench .seat {
+  font-size: 12px;
+  padding: 5px;
+  gap: 4px;
+  min-height: 35px;
+}
+.bench .signing {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.bench .seat strong {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .scout-request {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 0 5px;
+    max-width: 125px;
+  }
+  .bench .players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .window-note strong {
+    margin-left: auto;
+  }
+  .marquee .window-note b {
+    padding: 4px;
+  }
+}
+@media (max-height: 760px) and (min-width: 901px) {
+  .auction-room .window-note {
+    margin-bottom: 7px;
+  }
+  .auction-room .identity {
+    margin-block: 6px;
   }
 }

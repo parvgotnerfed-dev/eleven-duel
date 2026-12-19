@@ -20,7 +20,7 @@ const code = () =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
 // Both peers simulate locally. Keep older scoring rules out of new rooms.
-const prefix = "eleven-duel-v8-";
+const prefix = "eleven-duel-v9-";
 type Link =
   | "home"
   | "local"
@@ -268,6 +268,7 @@ export function useRoom(loadPeer = () => import("peerjs")) {
               packet.action &&
               (g.phase !== "auction" ||
                 packet.revision === g.revision ||
+                packet.action.type === "scout" ||
                 packet.action.type === "shape" ||
                 packet.action.type === "position")
             )

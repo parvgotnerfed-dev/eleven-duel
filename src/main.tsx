@@ -35,6 +35,8 @@ import {
 import { useRoom, type Room } from "./useRoom";
 import {
   BUDGET,
+  canScout,
+  groups,
   RAISES,
   difficulties,
   draftBoard,
@@ -64,7 +66,7 @@ import {
 } from "./tactics";
 import { sides, other, type Mode, type Side, type Star } from "./types";
 import { Challenge } from "./Challenge";
-import { floors, ceilings } from "./market";
+import { MAIN_LOTS, SQUAD_CAP, scoutRoles } from "./market";
 import { Match } from "./Match";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "./style.css";
@@ -405,9 +407,6 @@ function DraftBoard({ g, side, r }: ManagerProps) {
   const football = g.mode === "Football";
   const roles = naturalRoles(roster[g.pool[g.index]]);
   const total = g.squads[side].length;
-  const reserves = g.history.filter(
-    (sale) => sale.owner === side && sale.reserve,
-  ).length;
   const lines = football
     ? pitchRows(g.shapes[side])
     : [[0], [1, 2, 3, 4], [5, 6], [7, 8, 9, 10]];
@@ -465,7 +464,9 @@ function DraftBoard({ g, side, r }: ManagerProps) {
       <div className="row team-title">
         <h2>{local ? manager(g, side) + "’s team" : "Your team"}</h2>
         {football && <ShapePicker g={g} r={r} side={side} />}
-        <span>{Math.min(11, total)} / 11 signed</span>
+        <span>
+          {total} / {SQUAD_CAP} signed
+        </span>
       </div>
       {football && (
         <div className="tactics-note">
@@ -510,20 +511,14 @@ function DraftBoard({ g, side, r }: ManagerProps) {
           </div>
         ))}
       </div>
-      {reserves > 0 && (
-        <p className="reserve-note">
-          {reserves} reserve{reserves > 1 ? "s" : ""} signed at{" "}
-          {money(g.mode, 20)} each for missed targets.
-        </p>
-      )}
       {missing && (
         <p className="misplaced">
           Amber marks a player outside their usual role.
         </p>
       )}
       <div className="bench">
-        <h3>Substitutes</h3>
-        <div className="players">{[11, 12].map(seat)}</div>
+        <h3>Substitutes · {Math.max(0, total - 11)}/4</h3>
+        <div className="players">{[11, 12, 13, 14].map(seat)}</div>
       </div>
     </aside>
   );
@@ -543,8 +538,8 @@ function BidControls({ r, g, side }: LiveProps & { side: Side }) {
       ? "Passed"
       : g.leader === side
         ? "Bid placed"
-        : g.squads[side].length >= ceilings[g.round - 1]
-          ? "Window full"
+        : g.squads[side].length >= SQUAD_CAP
+          ? "Squad full"
           : !eligible(g, side)
             ? "Budget reserved"
             : "";
@@ -597,6 +592,51 @@ function BidControls({ r, g, side }: LiveProps & { side: Side }) {
   );
 }
 
+function ScoutControl({ g, r, side }: ManagerProps) {
+  const pending = g.queue.find((q) => q.side === side);
+  const left = g.scouts[side];
+  const open = new Set(groups(g, side).flatMap((l) => l.open));
+  const choices = scoutRoles[g.mode];
+  return (
+    <select
+      className="scout-request"
+      aria-label="Scout a position"
+      title="Choose a position to add a bonus auction for both managers"
+      value=""
+      disabled={!canScout(g, side)}
+      onChange={(e) =>
+        r.act(side, {
+          type: "scout",
+          role: e.currentTarget.value,
+          remaining: left,
+        })
+      }
+    >
+      <option value="" disabled>
+        {pending
+          ? pending.role + " queued"
+          : left
+            ? "Scout · " + left + " left"
+            : "Scouts used"}
+      </option>
+      {[true, false].map((needed) => {
+        const list = choices.filter((t) => open.has(t) === needed);
+        return list.length ? (
+          <optgroup
+            key={String(needed)}
+            label={needed ? "Open roles" : "Other roles"}
+          >
+            {list.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </optgroup>
+        ) : null;
+      })}
+    </select>
+  );
+}
 function Auction({ g, r }: LiveProps) {
   const [localSide, setLocalSide] = useState<Side>(0);
   const sold = g.phase === "sold",
@@ -631,12 +671,27 @@ function Auction({ g, r }: LiveProps) {
   return (
     <main className="auction-room">
       <div className="auction-stage">
-        <section className={"spotlight" + (urgent ? " closing" : "")}>
+        <section
+          className={
+            "spotlight" +
+            (urgent ? " closing" : "") +
+            (g.stage === "Marquee" ? " marquee" : "")
+          }
+        >
           <div className={"row lot-info" + (r.isLocal ? " shared" : "")}>
             <span>
               <i />
-              <span className="stage-name">{g.stage} ·</span> Lot {g.index + 1}
-              /33
+              {g.stage === "Auction" || g.stage === "Marquee" ? (
+                <>
+                  Lot {g.mainLot}/{MAIN_LOTS}
+                </>
+              ) : g.stage === "Second chance" ? (
+                "Recall"
+              ) : g.stage === "Transfers" ? (
+                "Final"
+              ) : (
+                "Bonus"
+              )}
             </span>
             <div className="rival-purse">
               <Wallet aria-hidden="true" />
@@ -671,20 +726,29 @@ function Auction({ g, r }: LiveProps) {
             </div>
           </div>
           <div className="window-note">
-            <b>Window {g.round}/3</b>
-            <span>
-              {Math.max(0, floors[g.round - 1] - g.squads[side].length) > 0
-                ? "Sign " +
-                  (floors[g.round - 1] - g.squads[side].length) +
-                  " by lot " +
-                  g.round * 11 +
-                  " to avoid reserves"
-                : "Target met · " +
-                  g.squads[side].length +
-                  "/" +
-                  ceilings[g.round - 1] +
-                  " signed"}
-            </span>
+            {!g.recallsStarted && (
+              <ScoutControl key={side} g={g} r={r} side={side} />
+            )}
+            <b>
+              {g.stage === "Marquee"
+                ? "★ Marquee · 93+"
+                : g.stage === "Scout"
+                  ? "Scout pick"
+                  : g.stage === "Transfers"
+                    ? "Final transfers"
+                    : g.stage === "Second chance"
+                      ? "Second chance"
+                      : g.squads[side].length < 11
+                        ? 11 - g.squads[side].length + " to complete XI"
+                        : "XI complete"}
+            </b>
+            {g.recallsStarted && (
+              <span>
+                {g.squads[side].length < 11
+                  ? 11 - g.squads[side].length + " to sign"
+                  : "XI complete"}
+              </span>
+            )}
             {!football && <strong>{g.pitch}</strong>}
           </div>
           <Attributes p={p} />
@@ -1062,7 +1126,11 @@ function App() {
                 ],
                 [
                   "03 · Build your XI",
-                  "Three windows of 11 unique lots. Sign 3, 7 and 11 players in total by each deadline. Each missing starter costs 20M and brings in a low-rated reserve. You can hold at most 5, 9 and 13 players respectively. The bid limit protects your reserve money.",
+                  "45 main lots include three surprise stars rated 93+. Buy 11–15 players at your own pace. Your bid limit keeps 20M per missing starter. Choose a position under Scout to add a shared bonus lot. Each manager has three requests, one pending at a time.",
+                ],
+                [
+                  "After lot 45",
+                  "Up to three top unsold players return once. If an XI is short, fresh players in missing roles go to auction. Both sides can bid up to 15 players. Nobody signs automatically. Finish your XI before the transfer pool runs out.",
                 ],
                 [
                   "Impossible · Perfect auction",

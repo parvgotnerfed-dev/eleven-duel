@@ -22,7 +22,7 @@ import {
   type Shape,
 } from "./tactics";
 import { clamp, random, type Star } from "./types";
-import { floors, ceilings, naturalRoles } from "./market";
+import { MAIN_LOTS, SQUAD_CAP, naturalRoles } from "./market";
 
 export const aiDelay = (difficulty: Difficulty) =>
   ({ Easy: 1050, Medium: 750, Hard: 550, Impossible: Infinity })[difficulty];
@@ -67,9 +67,10 @@ function value(g: Game, p: Star) {
   const hard = g.ai === "Hard",
     easy = g.ai === "Easy";
   const mine = squad(g, 1),
-    remaining = 11 - (g.index % 11);
-  const shortage = Math.max(0, floors[g.round - 1] - mine.length);
-  const urgent = shortage > 0 && remaining <= shortage + 1;
+    remaining = MAIN_LOTS - g.mainLot + 1;
+  const shortage = Math.max(0, 11 - mine.length);
+  const urgent =
+    shortage > 0 && (g.recallsStarted || remaining <= shortage + 2);
   const open = groups(g, 1).flatMap((l) => l.open);
   const fits = naturalRoles(p).some((r) => open.includes(r));
   const same = mine.filter((q) => role(q) === role(p));
@@ -107,13 +108,20 @@ function value(g: Game, p: Star) {
         quality += 2;
     }
   }
+  const pace = g.cash[1] / Math.max(1, shortage);
+  if (g.stage === "Transfers" && shortage > 0 && fits)
+    return Math.min(
+      limit(g, 1),
+      Math.max(g.opening ?? p.basePrice, pace * 1.25),
+    );
   const middle = g.mode === "Football" ? 88 : 85;
   const noise = (rng() - 0.5) * (easy ? 100 : hard ? 10 : 44);
   const premium = quality - middle;
   if (
     !urgent &&
     hard &&
-    premium < (g.round === 3 ? -2 : 1.5) &&
+    !keeper &&
+    premium < (g.round === 3 ? -2 : g.mode === "Cricket" ? 3.5 : 1.5) &&
     remaining > shortage + 2
   )
     return 0;
@@ -128,8 +136,10 @@ function value(g: Game, p: Star) {
       : mine.length >= 11
         ? clamp(0.25 + upgrade / 13, 0.25, 1)
         : 0.48;
-  const pace = g.cash[1] / Math.max(1, 11 - mine.length);
+
   let cap = (125 + premium * (easy ? 3 : hard ? 9 : 6) + noise) * need;
+  // A missing wicketkeeper carries a seven-point team penalty.
+  if (hard && fits && role(p) === "WK") cap = Math.max(cap, pace * 1.15);
   if (hard && fits && g.round === 3) cap = Math.max(cap, pace * 0.86);
   if (hard && fits && g.cash[0] < g.cash[1] * 0.72) cap += 15;
   if (urgent) cap = Math.max(cap, pace * (fits ? 1.5 : 1));
@@ -146,11 +156,7 @@ export function aiMove(g: Game): Action | null {
   const cur = price(g);
   const min = g.bid ? 10 : 0;
   if (cur + min > cap) return { type: "pass" };
-  if (
-    g.ai === "Hard" &&
-    !g.folded[0] &&
-    g.squads[0].length < ceilings[g.round - 1]
-  ) {
+  if (g.ai === "Hard" && !g.folded[0] && g.squads[0].length < SQUAD_CAP) {
     const room = Math.min(cap - cur, limit(g, 0) - cur);
     if (room >= 90) return { type: "bid", add: 50 };
     if (room >= 45) return { type: "bid", add: 25 };

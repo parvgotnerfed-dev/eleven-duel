@@ -417,7 +417,9 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
                           <small>{roster[sale.id].overall}</small>
                           <span>
                             {roster[sale.id].name}
-                            {sale.reserve ? " · Reserve" : ""}
+                            {sale.stage && sale.stage !== "Auction"
+                              ? " · " + sale.stage
+                              : ""}
                           </span>
                           <b>{money(g.mode, sale.price)}</b>
                         </div>

@@ -4,10 +4,15 @@ import {
   role,
   naturalRoles,
   seats,
-  reservePrice,
-  floors,
-  ceilings,
-  windows,
+  WAVE,
+  SQUAD_CAP,
+  SCOUTS,
+  MIN_PRICE,
+  scoutRoles,
+  MARQUEE,
+  SCOUT,
+  RETURN,
+  TRANSFER,
 } from "./market";
 export { players, roster, role, naturalRoles } from "./market";
 import { startingChips, chip, counter, type Challenge } from "./perfect";
@@ -42,6 +47,7 @@ export const money = (m: Mode, n: number) =>
 export type Action =
   | { type: "offer"; amount: number; index: number }
   | { type: "retry" }
+  | { type: "scout"; role: string; remaining: number }
   | { type: "bid"; expectedPrice?: number; add: 0 | (typeof RAISES)[number] }
   | { type: "pass" | "ready" | "auto" | "skip" | "rematch" }
   | { type: "swap"; a: number; b: number }
@@ -51,7 +57,7 @@ export interface Sale {
   id: string;
   owner: Side | null;
   price: number;
-  reserve?: boolean;
+  stage?: Game["stage"];
 }
 export interface Game {
   mode: Mode;
@@ -65,7 +71,19 @@ export interface Game {
   positions: number[];
   alternates: string[];
   challenge?: Challenge;
-  stage: (typeof windows)[number] | "Impossible";
+  stage:
+    | "Auction"
+    | "Marquee"
+    | "Scout"
+    | "Second chance"
+    | "Transfers"
+    | "Impossible";
+  scouts: Pair<number>;
+  queue: { side: Side; role: string }[];
+  mainLot: number;
+  recallsStarted: boolean;
+  transferTurn: Side;
+  opening?: number;
   index: number;
   bid: number;
   leader: Side | null;
@@ -110,7 +128,16 @@ export function createGame(
     end: paired ? 0 : now + 15000,
     revision: 0,
     round: 1,
-    stage: paired ? "Impossible" : windows[0],
+    stage: paired
+      ? "Impossible"
+      : market.positions[0] === MARQUEE
+        ? "Marquee"
+        : "Auction",
+    scouts: [SCOUTS, SCOUTS],
+    queue: [],
+    mainLot: 1,
+    recallsStarted: false,
+    transferTurn: 0,
     index: 0,
     bid: 0,
     leader: null,
@@ -138,7 +165,8 @@ export const manager = (g: Game, s: Side) =>
   g.ai ? (s === 0 ? "You" : "AI · " + g.ai) : team(s);
 export const squad = (g: Game, s: Side) => g.squads[s].map((id) => roster[id]);
 export const xi = (g: Game, s: Side) => squad(g, s).slice(0, 11);
-export const price = (g: Game) => g.bid || roster[g.pool[g.index]].basePrice;
+export const price = (g: Game) =>
+  g.bid || g.opening || roster[g.pool[g.index]].basePrice;
 export const targets: Record<string, number> = {
   GK: 1,
   DEF: 4,
@@ -203,12 +231,14 @@ export function draftBoard(g: Game, s: Side) {
       if (j >= 0) assigned[i] = extra.splice(j, 1)[0];
     });
   }
-  return [...seats, "SUB", "SUB"].map((position, i) => {
-    const player = i < 11 ? assigned[i] : extra[i - 11];
-    const mismatch =
-      !!player && i < 11 && !naturalRoles(player).includes(position);
-    return { position, player, mismatch };
-  });
+  return [...seats, ...Array<string>(SQUAD_CAP - 11).fill("SUB")].map(
+    (position, i) => {
+      const player = i < 11 ? assigned[i] : extra[i - 11];
+      const mismatch =
+        !!player && i < 11 && !naturalRoles(player).includes(position);
+      return { position, player, mismatch };
+    },
+  );
 }
 export function groups(g: Game, s: Side) {
   const team = squad(g, s);
@@ -243,7 +273,7 @@ export function groups(g: Game, s: Side) {
 export function limit(g: Game, s: Side) {
   return Math.max(
     0,
-    g.cash[s] - reservePrice * Math.max(0, 10 - g.squads[s].length),
+    g.cash[s] - MIN_PRICE * Math.max(0, 10 - g.squads[s].length),
   );
 }
 export function eligible(g: Game, s: Side) {
@@ -252,18 +282,19 @@ export function eligible(g: Game, s: Side) {
     !g.challenge &&
     !g.folded[s] &&
     g.leader !== s &&
-    g.squads[s].length < ceilings[g.round - 1] &&
+    g.squads[s].length < SQUAD_CAP &&
     limit(g, s) >= price(g) + (g.bid ? RAISES[0] : 0)
   );
 }
-function sign(g: Game, s: Side, id: string, cost: number, reserve = false) {
-  g.history.push({ id, owner: s, price: cost, reserve });
+function sign(g: Game, s: Side, id: string, cost: number) {
+  g.history.push({ id, owner: s, price: cost, stage: g.stage });
   g.squads[s].push(id);
   g.cash[s] -= cost;
 }
 function settle(g: Game, now: number) {
   const id = g.pool[g.index];
-  if (g.leader === null) g.history.push({ id, owner: null, price: 0 });
+  if (g.leader === null)
+    g.history.push({ id, owner: null, price: 0, stage: g.stage });
   else sign(g, g.leader, id, g.bid);
   g.phase = "sold";
   g.end = now + (g.leader === null ? 550 : 1050);
@@ -271,26 +302,105 @@ function settle(g: Game, now: number) {
 function auto(g: Game, s: Side) {
   g.squads[s] = arrange(squad(g, s), teamSlots(g, s), g.pitch).map((p) => p.id);
 }
-// A missed window costs an actual squad slot. Reserves are selected from
-// outside the auction, so neither manager can recycle a passed star.
-function closeWindow(g: Game) {
-  for (const s of sides) {
-    while (g.squads[s].length < floors[g.round - 1]) {
-      const missing = groups(g, s).flatMap((row) => row.open);
-      let best = -Infinity,
-        pick = 0;
-      g.reserves.forEach((id, i) => {
-        const p = roster[id],
-          fit = naturalRoles(p).some((r) => missing.includes(r));
-        const score = (fit ? 6 : 0) - Math.abs(p.overall - 77);
-        if (score > best) {
-          best = score;
-          pick = i;
-        }
-      });
-      sign(g, s, g.reserves.splice(pick, 1)[0], reservePrice, true);
+export function canScout(g: Game, s: Side) {
+  return (
+    !g.challenge &&
+    (g.phase === "auction" || g.phase === "sold") &&
+    !g.recallsStarted &&
+    g.scouts[s] > 0 &&
+    g.squads[s].length < SQUAD_CAP &&
+    limit(g, s) >= MIN_PRICE &&
+    !g.queue.some((q) => q.side === s)
+  );
+}
+function request(g: Game, s: Side, role: string) {
+  if (!canScout(g, s) || !scoutRoles[g.mode].includes(role)) return false;
+  g.queue.push({ side: s, role });
+  g.scouts[s]--;
+  return true;
+}
+function missing(g: Game, s: Side) {
+  return groups(g, s).flatMap((group) => group.open);
+}
+// The reserve deck is shuffled once on the host. Requests never inspect or
+// displace an unrevealed main lot. Both sides may contest the resulting lot.
+function scoutLot(g: Game) {
+  while (g.queue.length) {
+    const q = g.queue.shift()!;
+    const cap = limit(g, q.side);
+    const pick = g.reserves.findIndex(
+      (id) =>
+        roster[id].basePrice <= cap &&
+        naturalRoles(roster[id]).includes(q.role),
+    );
+    if (pick < 0 || g.squads[q.side].length >= SQUAD_CAP) {
+      g.scouts[q.side]++;
+      continue;
     }
+    g.pool.splice(g.index, 0, g.reserves.splice(pick, 1)[0]);
+    g.positions.splice(g.index, 0, SCOUT);
+    return;
   }
+}
+function recall(g: Game) {
+  g.recallsStarted = true;
+  const unsold = g.history
+    .filter(
+      (h) =>
+        h.owner === null &&
+        h.stage !== undefined &&
+        sides.some(
+          (s) =>
+            g.squads[s].length < SQUAD_CAP &&
+            roster[h.id].basePrice <= limit(g, s),
+        ),
+    )
+    .sort((a, b) => roster[b.id].overall - roster[a.id].overall);
+  for (const sale of unsold.slice(0, 3)) {
+    g.pool.push(sale.id);
+    g.positions.push(RETURN);
+  }
+}
+function transfer(g: Game) {
+  const turn = g.transferTurn;
+  const s = g.squads[turn].length < 11 ? turn : turn === 0 ? 1 : 0;
+  const needs = missing(g, s),
+    cap = limit(g, s);
+  // Offer a natural fit first, then a player from the same line if all
+  // specialists are gone. Never let waiting guarantee a cut-price superstar.
+  const sameLine = (p: Star) =>
+    "position" in p && needs.some((r) => zone(r) === p.position);
+  const fits = (p: Star) => naturalRoles(p).some((r) => needs.includes(r));
+  const ordinary = (p: Star) => p.overall <= (g.mode === "Football" ? 89 : 86);
+  let pick = -1,
+    best = -1;
+  for (const [i, id] of g.reserves.entries()) {
+    const p = roster[id];
+    if (!ordinary(p)) continue;
+    const score =
+      (fits(p) ? 8 : sameLine(p) ? 4 : 0) +
+      (p.basePrice <= cap ? 2 : 0) +
+      (p.overall >= 80 ? 1 : 0);
+    if (score > best) {
+      best = score;
+      pick = i;
+    }
+    if (best === 11) break;
+  }
+  if (pick < 0) return false;
+  const id = g.reserves.splice(pick, 1)[0];
+  // Keep the minimum-budget route viable even for scarce positions. The
+  // closing price is public and identical for both managers.
+  g.opening = Math.min(roster[id].basePrice, cap);
+  g.pool.push(id);
+  g.positions.push(TRANSFER);
+  g.transferTurn = s === 0 ? 1 : 0;
+  return true;
+}
+function enterLineup(g: Game, now: number) {
+  g.phase = "lineup";
+  g.end = now + 60000;
+  sides.forEach((s) => auto(g, s));
 }
 function next(g: Game, now: number) {
   g.index++;
@@ -313,34 +423,59 @@ function next(g: Game, now: number) {
     return;
   }
   if (
-    g.cash.some(
-      (v, s) => v < reservePrice * Math.max(0, 11 - g.squads[s].length),
-    )
+    g.cash.some((v, s) => v < MIN_PRICE * Math.max(0, 11 - g.squads[s].length))
   ) {
     endForfeit(
       g,
       sides.map(
-        (s) => g.cash[s] < reservePrice * Math.max(0, 11 - g.squads[s].length),
+        (s) => g.cash[s] < MIN_PRICE * Math.max(0, 11 - g.squads[s].length),
       ) as Pair<boolean>,
     );
     return;
   }
-  // Advance past lots neither manager could bid on, without extra countdowns.
+  if (
+    g.ai &&
+    g.positions[g.index - 1] !== SCOUT &&
+    g.mainLot >= 12 + (SCOUTS - g.scouts[1]) * 13
+  ) {
+    const open = missing(g, 1);
+    if (open.length) request(g, 1, open[0]);
+  }
   while (true) {
-    if (g.index % 11 === 0) {
-      closeWindow(g);
-      if (g.index === g.pool.length) {
-        g.phase = "lineup";
-        g.end = now + 60000;
-        sides.forEach((s) => auto(g, s));
+    g.opening = undefined;
+    if (g.squads.every((ids) => ids.length === SQUAD_CAP)) {
+      enterLineup(g, now);
+      return;
+    }
+    if (g.queue.length) scoutLot(g);
+    if (g.index === g.pool.length && !g.recallsStarted) recall(g);
+    if (g.index === g.pool.length) {
+      if (g.squads.every((ids) => ids.length >= 11)) {
+        enterLineup(g, now);
         return;
       }
-      g.round++;
-      g.stage = windows[g.round - 1];
+      if (!transfer(g)) {
+        endForfeit(g, [g.squads[0].length < 11, g.squads[1].length < 11]);
+        return;
+      }
     }
+    const kind = g.positions[g.index];
+    g.stage =
+      kind === SCOUT
+        ? "Scout"
+        : kind === RETURN
+          ? "Second chance"
+          : kind === TRANSFER
+            ? "Transfers"
+            : kind === MARQUEE
+              ? "Marquee"
+              : "Auction";
+    if (g.stage === "Auction" || g.stage === "Marquee") g.mainLot++;
+    g.round = Math.ceil(g.mainLot / WAVE);
     g.phase = "auction";
     g.end = now + 15000;
     if (sides.some((s) => eligible(g, s))) return;
+    // Neither manager can buy this lot. No countdown or second chance.
     g.history.push({ id: g.pool[g.index++], owner: null, price: 0 });
   }
 }
@@ -402,6 +537,11 @@ export function update(
       cash: [g.challenge.initial, BUDGET],
       challenge: { initial: g.challenge.initial, node: 1, review: [] },
     };
+  }
+  if (a.type === "scout") {
+    if (a.remaining !== g.scouts[s] || !request(g, s, a.role)) return state;
+    g.revision = state.revision;
+    return g;
   }
   if (a.type === "shape" || a.type === "position") {
     if (

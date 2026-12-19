@@ -16,11 +16,11 @@ for (const mode of ["Football", "Cricket"] as const) {
     () => {
       const g = createGame(mode, 53, 0);
       const list = players[mode];
-      g.squads[1] = list.slice(14, 27).map((p) => p.id);
-      for (let i = 0; i <= 13; i++) {
+      g.squads[1] = list.slice(15, 30).map((p) => p.id);
+      for (let i = 0; i <= 15; i++) {
         g.squads[0] = list.slice(0, i).map((p) => p.id);
         const rows = draftBoard(g, 0);
-        assert.equal(rows.length, 13);
+        assert.equal(rows.length, 15);
         assert.deepEqual(
           rows.flatMap((r) => (r.player ? [r.player.id] : [])).sort(),
           [...g.squads[0]].sort(),

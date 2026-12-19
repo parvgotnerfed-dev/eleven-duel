@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, update, roster, publicGame, type Game } from "../src/game";
-import { draw, seats, naturalRoles } from "../src/market";
+import { draw, seats, naturalRoles, MARQUEE } from "../src/market";
 import { chip, counter } from "../src/perfect";
 import { simulate } from "../src/sim";
 import { defaultShape, footballGrade, cricketGrade } from "../src/tactics";
@@ -23,12 +23,20 @@ for (const mode of ["Football", "Cricket"] as const) {
       for (let seed = 0; seed < 50; seed++) {
         const g = createGame(mode, seed, 0);
         for (let i = 0; i < 3; i++) {
-          const pos = g.positions.slice(i * 11, i * 11 + 11);
-          assert.equal(new Set(pos).size, 11);
-          pos.forEach((n, j) =>
-            assert.ok(
-              naturalRoles(roster[g.pool[i * 11 + j]]).includes(seats(mode)[n]),
-            ),
+          const pos = g.positions.slice(i * 15, i * 15 + 15);
+          assert.equal(pos.filter((n) => n === MARQUEE).length, 1);
+          assert.ok(
+            roster[g.pool[i * 15 + pos.indexOf(MARQUEE)]].overall >= 93,
+          );
+          assert.equal(new Set(pos.filter((n) => n >= 0)).size, 11);
+          pos.forEach(
+            (n, j) =>
+              n >= 0 &&
+              assert.ok(
+                naturalRoles(roster[g.pool[i * 15 + j]]).includes(
+                  seats(mode)[n],
+                ),
+              ),
           );
         }
         assert.deepEqual(publicGame(g).pool, [g.pool[0]]);

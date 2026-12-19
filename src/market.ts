@@ -20,10 +20,21 @@ export const seats = (mode: Mode) =>
   mode === "Football"
     ? slots(defaultShape)
     : "WK BAT BAT BAT BAT AR AR BOWL BOWL BOWL BOWL".split(" ");
-export const windows = ["Opening", "Main draw", "Final call"] as const;
-export const floors = [3, 7, 11],
-  ceilings = [5, 9, 13];
-export const reservePrice = 20;
+export const MAIN_LOTS = 45,
+  WAVE = 15,
+  SQUAD_CAP = 15,
+  SCOUTS = 3,
+  MIN_PRICE = 20;
+export const scoutRoles: Record<Mode, string[]> = {
+  Football: "GK LB CB RB LWB RWB CDM CM CAM LM RM LW RW CF ST".split(" "),
+  Cricket: ["WK", "BAT", "AR", "BOWL"],
+};
+// Negative indices distinguish extra lots from the eleven formation seats.
+export const EXTRA = -1,
+  MARQUEE = -2,
+  SCOUT = -3,
+  RETURN = -4,
+  TRANSFER = -5;
 export function draw(
   mode: Mode,
   seed: number,
@@ -61,8 +72,16 @@ export function draw(
   const pool: string[] = [],
     alternates: string[] = [],
     positions: number[] = [];
-  for (let w = 0; w < (paired ? 1 : 3); w++) {
-    const tiers = shuffle([0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2]);
+  const stars = players[mode].filter(
+    (p) => p.overall >= 93 && !["GK", "WK"].includes(role(p)),
+  );
+  // Book the marquee players before drawing the supporting cast, so even
+  // cricket's smaller elite pool has a guaranteed star in every wave.
+  const headliners = paired
+    ? []
+    : Array.from({ length: 3 }, () => pick(stars, () => true));
+  for (let w = 0; w < (paired ? 1 : MAIN_LOTS / WAVE); w++) {
+    const tiers = shuffle([0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2]);
     const lots = order.map(({ cards, seat, index }, i) => {
       // Protect both fullbacks and a specialist No. 10 in every window.
       if (mode === "Football" && ["LB", "RB", "CAM"].includes(seat)) {
@@ -91,6 +110,30 @@ export function draw(
         : null;
       return { index, star, alt };
     });
+    if (!paired) {
+      const field = players[mode].filter(
+        (p) => !["GK", "WK"].includes(role(p)),
+      );
+      lots.push({ index: MARQUEE, star: headliners[w], alt: null });
+      for (const group of mode === "Football"
+        ? ["DEF", "MID", "FWD"]
+        : ["BOWL", "AR", "BAT"]) {
+        const high = mode === "Football" ? 91 : 87;
+        const elite =
+          group ===
+          (mode === "Football" ? ["FWD", "DEF", "MID"] : ["BAT", "BOWL", "AR"])[
+            w
+          ];
+        const star = pick(
+          field.filter((p) => role(p) === group),
+          (p) =>
+            elite
+              ? p.overall >= high
+              : p.overall >= high - 6 && p.overall < high,
+        );
+        lots.push({ index: EXTRA, star, alt: null });
+      }
+    }
     for (const { index, star, alt } of shuffle(lots)) {
       positions.push(index);
       if (alt) alternates.push(alt.id);

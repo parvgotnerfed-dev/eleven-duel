@@ -52,7 +52,7 @@ function draft(mode: Mode, n: number) {
   assert.equal(game.phase, "lineup");
   assert.equal(game.squads.flat().length, new Set(game.squads.flat()).size);
   for (const s of sides) {
-    assert.ok(game.squads[s].length >= 11 && game.squads[s].length <= 13);
+    assert.ok(game.squads[s].length >= 11 && game.squads[s].length <= 15);
     assert.equal(
       game.cash[s] +
         game.history
@@ -73,10 +73,10 @@ for (const m of modes) {
     );
     const g = createGame(m);
     assert.equal(new Set([...g.pool, ...g.reserves]).size, all.length);
-    assert.equal(g.pool.length, 33);
+    assert.equal(g.pool.length, 45);
     assert.equal(
       g.pool
-        .slice(0, 33)
+        .slice(0, 45)
         .filter((id) => ["GK", "WK"].includes(role(roster[id]))).length,
       3,
     );
@@ -250,26 +250,28 @@ test("balanced cricket XI beats a lone elite bowler on team strength and always 
 
 for (const mode of modes) {
   test(
-    mode + " skipping all lots costs reserves and ends after three windows",
+    mode +
+      " no forced signings or deadlines, only the best unsold lots return once",
     () => {
       let g = createGame(mode, 5, 0);
       const original = [...g.pool];
-      let steps = 0;
-      while (g.phase !== "lineup" && steps++ < 70)
+      for (let i = 0; i < 45; i++) {
+        assert.equal(g.mainLot, i + 1);
         g = update(g, 0, undefined, g.end);
-      assert.equal(g.phase, "lineup");
-      assert.deepEqual(g.cash, [1280, 1280]);
-      assert.deepEqual(
-        g.history.filter((x) => !x.reserve).map((x) => x.id),
-        original,
-      );
-      assert.ok(
-        g.squads
-          .flat()
-          .every((id) => !original.includes(id) && roster[id].overall < 85),
-      );
-      assert.equal(new Set(g.squads.flat()).size, 22);
-      assert.equal(g.history.filter((x) => x.reserve).length, 22);
+        g = update(g, 0, undefined, g.end);
+      }
+      for (const id of [...original]
+        .sort((a, b) => roster[b].overall - roster[a].overall)
+        .slice(0, 3)) {
+        assert.equal(g.stage, "Second chance");
+        assert.equal(g.pool[g.index], id);
+        g = update(g, 0, undefined, g.end);
+        g = update(g, 0, undefined, g.end);
+      }
+      assert.equal(g.stage, "Transfers");
+      assert.ok(!original.includes(g.pool[g.index]));
+      assert.deepEqual(g.cash, [1500, 1500]);
+      assert.deepEqual(g.squads, [[], []]);
     },
   );
 }

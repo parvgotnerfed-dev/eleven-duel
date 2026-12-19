@@ -12,9 +12,11 @@ The roster contains 363 footballers and 386 cricketers. Ratings are peak-era gam
 
 Easy, Medium, Hard, online rooms and Pass & Play use these rules.
 
-- Both managers have 1,500M in dollars for football or rupees for cricket. Both purses are visible. The hammer opens at the displayed price or raises by 10M. The three quick bids add 10M, 25M or 50M immediately. A pass is final for that player. The opening clock is 15 seconds and each bid resets it to eight.
-- Each of the three windows has 11 different lots covering a complete 4-2-1-3 or T20 XI. Passed players leave the market. No lot appears twice. The clock skips players neither manager can buy.
-- After lots 11, 22 and 33, each side needs at least 3, 7 and 11 signings respectively. Each shortfall brings in a low-rated reserve from outside the auction at 20M. Bid limits protect that money for every unfilled starting place. The corresponding squad caps of 5, 9 and 13 stop one manager stockpiling all the talent early.
+- Both managers have 1,500M in dollars for football or rupees for cricket. Both purses are visible. The hammer opens at the displayed price or raises by 10M. The three quick bids add 10M, 25M or 50M immediately. A pass is final for that lot. The opening clock is 15 seconds and each bid resets it to eight.
+- The 45 main lots include one surprise marquee player rated 93+ in each group of 15. Every group covers all 11 roles in the default formation or T20 XI. No signing deadlines or automatic purchases apply. You can sign up to 15 players. If both squads fill up, the auction ends early.
+- Scout a position to add a fresh player in that role after the current lot. Both managers can bid. Each manager has three requests and can queue one at a time. Requests are processed in order and refunded if the manager can no longer buy a matching player.
+- After the main and scout lots, up to three of the highest-rated unsold players who are still affordable return once. If a squad has fewer than 11 players, final transfers offer fresh options for missing positions, alternating between short teams. Both managers may compete until their squads reach 15.
+- Your bid limit leaves 20M for each starting place still to fill after the purchase. Final transfers prioritise natural fits and keep opening prices within reach of the short team. Football transfers are rated at most 89 and cricket transfers at most 86. If the transfer pool runs out, incomplete teams forfeit.
 - You have 60 seconds to lock the lineup. Tap or drag to swap. Changing formation reassigns positions. Team strength updates before you commit. In cricket, the pitch, left-right variety and a death bowler contribute to the grade. Failing to confirm in time forfeits the game.
 - Both managers must agree to skip or rematch online. Review the receipts, lineups and highlights or share the verdict card.
 

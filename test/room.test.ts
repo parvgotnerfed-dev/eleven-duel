@@ -123,6 +123,12 @@ for (const mode of ["Football", "Cricket"] as const)
       same();
       assert.equal(clients[1].game!.pool.length, 1);
       assert.equal(clients[1].game!.reserves.length, 0);
+      const role = mode === "Football" ? "CAM" : "WK";
+      await act(async () =>
+        clients[1].act(1, { type: "scout", role, remaining: 3 }),
+      );
+      same();
+      assert.equal(clients[0].game!.queue[0].role, role);
       await act(async () => clients[1].act(1, { type: "bid", add: 25 }));
       same();
       assert.equal(clients[0].game!.leader, 1);
@@ -131,6 +137,8 @@ for (const mode of ["Football", "Cricket"] as const)
       await mount(1);
       same();
       assert.equal(clients[0].link, "host");
+      assert.deepEqual(clients[1].game!.scouts, [3, 2]);
+      assert.equal(clients[1].game!.queue[0].role, role);
       const clock = Date.now;
       let now = clock();
       Date.now = () => now;
@@ -155,6 +163,7 @@ for (const mode of ["Football", "Cricket"] as const)
           same();
         }
         assert.equal(clients[1].game!.phase, "lineup");
+        assert.equal(clients[1].game!.history[1].stage, "Scout");
         if (mode === "Football")
           assert.equal(clients[1].game!.custom[1]?.[9], "CF");
         await act(async () => clients[1].act(1, { type: "swap", a: 1, b: 2 }));

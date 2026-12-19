@@ -63,9 +63,9 @@ test("Every football window has a primary CAM, LB and RB including the rematch",
   for (let i = 0; i < 100; i++) {
     const g = draw("Football", i, false);
     for (const { pool } of [g, draw("Football", ~i, false, g.pool)]) {
-      for (let j = 0; j < 33; j += 11) {
+      for (let j = 0; j < 45; j += 15) {
         const main = pool
-          .slice(j, j + 11)
+          .slice(j, j + 15)
           .map((id) => (roster[id] as Football).preferredRoles[0]);
         for (const r of ["CAM", "LB", "RB"]) assert.ok(main.includes(r));
       }
@@ -99,8 +99,17 @@ test("Change an individual role while leading, change shape after a sale, and ca
   assert.deepEqual(g.squads, sold.squads);
   assert.deepEqual(g.cash, sold.cash);
   assert.equal(g.shapes[1], "5-2-1-2");
-  while (g.phase === "auction" || g.phase === "sold")
-    g = update(g, 0, undefined, g.end);
+  while (g.phase === "auction" || g.phase === "sold") {
+    if (g.phase === "sold" || g.leader !== null)
+      g = update(g, 0, undefined, g.end);
+    else
+      g = update(
+        g,
+        g.squads[0].length <= g.squads[1].length ? 0 : 1,
+        { type: "bid", add: 0 },
+        g.end - 1,
+      );
+  }
   assert.equal(g.phase, "lineup");
   assert.equal(teamSlots(g, 0)[6], "CAM");
   assert.equal(teamSlots(g, 1)[1], "LWB");
