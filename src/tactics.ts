@@ -5,31 +5,87 @@ import {
   type Football,
   type Star,
 } from "./types";
+// Keep the pitch rows and the ordered XI in a single source of truth.
+export const defaultShape = "4-2-1-3";
 export const formations = {
-  "4-3-3": "GK LB CB CB RB CDM CM CM LW ST RW",
-  "4-2-3-1": "GK LB CB CB RB CDM CDM LW CAM RW ST",
-  "3-5-2": "GK CB CB CB LM CDM CM CAM RM ST ST",
-  "4-4-2": "GK LB CB CB RB LM CM CM RM ST ST",
+  "4-2-1-3": "GK|LB CB CB RB|CDM CM|CAM|LW ST RW",
+  "4-3-3": "GK|LB CB CB RB|CDM CM CM|LW ST RW",
+  "4-3-3 Attack": "GK|LB CB CB RB|CM CAM CM|LW ST RW",
+  "4-2-3-1": "GK|LB CB CB RB|CDM CDM|LW CAM RW|ST",
+  "4-1-2-1-2": "GK|LB CB CB RB|CDM|CM CM|CAM|ST ST",
+  "4-2-2-2": "GK|LB CB CB RB|CDM CDM|CAM CAM|ST ST",
+  "4-3-2-1": "GK|LB CB CB RB|CM CDM CM|CAM CAM|ST",
+  "4-4-2": "GK|LB CB CB RB|LM CM CM RM|ST ST",
+  "4-4-1-1": "GK|LB CB CB RB|LM CM CM RM|CF|ST",
+  "3-5-2": "GK|CB CB CB|LM CDM CM RM|CAM|ST ST",
+  "3-4-2-1": "GK|CB CB CB|LM CM CM RM|CAM CAM|ST",
+  "3-4-3": "GK|CB CB CB|LM CM CM RM|LW ST RW",
+  "5-2-1-2": "GK|LWB CB CB CB RWB|CM CM|CAM|ST ST",
+  "5-3-2": "GK|LWB CB CB CB RWB|CM CDM CM|ST ST",
 };
 export type Shape = keyof typeof formations;
-export const slots = (shape: Shape) => formations[shape].split(" ");
+export const slots = (shape: Shape | string[]) =>
+  typeof shape === "string" ? formations[shape].split(/[ |]/) : shape;
+export function pitchRows(shape: Shape) {
+  let i = 0;
+  return formations[shape]
+    .split("|")
+    .map((row) => row.split(" ").map(() => i++))
+    .reverse();
+}
+const alternatives: Record<string, string[]> = {
+  LB: ["LB", "LWB"],
+  RB: ["RB", "RWB"],
+  LWB: ["LWB", "LB"],
+  RWB: ["RWB", "RB"],
+  CM: ["CM", "CDM", "CAM"],
+  CDM: ["CDM", "CM", "CAM"],
+  CAM: ["CAM", "CM", "CDM"],
+  LM: ["LM", "CM", "CAM"],
+  RM: ["RM", "CM", "CAM"],
+  ST: ["ST", "CF"],
+  CF: ["CF", "ST"],
+  LW: ["LW", "CF", "ST"],
+  RW: ["RW", "CF", "ST"],
+};
+export function roleChoices(shape: Shape, roles: string[], index: number) {
+  const base = slots(shape)[index];
+  if (!base) return [];
+  return (alternatives[base] ?? [base]).filter(
+    (r) =>
+      r === roles[index] ||
+      r === "CM" ||
+      roles.filter((x) => x === r).length < 2,
+  );
+}
 export const zone = (r: string) =>
   r === "GK" ? "GK" : r.endsWith("B") ? "DEF" : r.endsWith("M") ? "MID" : "FWD";
+const adjacent: Record<string, string[]> = {
+  LB: ["LWB"],
+  RB: ["RWB"],
+  LWB: ["LB", "LM"],
+  RWB: ["RB", "RM"],
+  LM: ["LW", "LWB"],
+  RM: ["RW", "RWB"],
+  LW: ["LM"],
+  RW: ["RM"],
+  CF: ["CAM", "ST"],
+  ST: ["CF"],
+  CAM: ["CF", "CM"],
+  CM: ["CDM", "CAM"],
+  CDM: ["CM"],
+};
 export function fit(p: Football, r: string) {
   if (p.preferredRoles.includes(r)) return 1;
   if (p.position === "GK" || r === "GK") return 0.2;
-  if (
-    (r === "LM" && p.preferredRoles.includes("LW")) ||
-    (r === "RM" && p.preferredRoles.includes("RW"))
-  )
-    return 0.93;
-  if (p.position === zone(r)) return 0.84;
+  if (p.preferredRoles.some((role) => adjacent[r]?.includes(role))) return 0.94;
+  if (p.preferredRoles.some((role) => zone(role) === zone(r))) return 0.84;
   return p.position === "MID" || zone(r) === "MID" ? 0.65 : 0.5;
 }
 // Maximum-weight assignment across all starters and substitutes, memoized by occupied seats.
 export function arrange(
   players: Star[],
-  shape: Shape,
+  shape: Shape | string[],
   pitch: Pitch = "Batting Paradise",
 ): Star[] {
   if ("role" in players[0]) {
@@ -62,34 +118,37 @@ export function arrange(
   }
   const roles = slots(shape),
     pool = players as Football[],
-    memo = new Map<number, { score: number; pick: number }>();
+    memo = new Float64Array(1 << pool.length),
+    picks = new Uint8Array(memo.length);
+  const scores = roles.map((r) => pool.map((p) => p.overall * fit(p, r)));
   function choose(mask: number, i: number): number {
     if (i === 11) return 0;
-    if (memo.has(mask)) return memo.get(mask)!.score;
+    if (memo[mask]) return memo[mask];
     let score = -1,
       pick = 0;
-    pool.forEach((p, j) => {
-      if (mask & (1 << j)) return;
-      const v = p.overall * fit(p, roles[i]) + choose(mask | (1 << j), i + 1);
+    for (let j = 0; j < pool.length; j++) {
+      if (mask & (1 << j)) continue;
+      const v = scores[i][j] + choose(mask | (1 << j), i + 1);
       if (v > score) {
         score = v;
         pick = j;
       }
-    });
-    memo.set(mask, { score, pick });
+    }
+    memo[mask] = score;
+    picks[mask] = pick;
     return score;
   }
   choose(0, 0);
   let mask = 0;
   const order: Star[] = [];
   while (order.length < 11) {
-    const j = memo.get(mask)!.pick;
+    const j = picks[mask];
     order.push(pool[j]);
     mask |= 1 << j;
   }
   return [...order, ...pool.filter((_, i) => !(mask & (1 << i)))];
 }
-export function footballGrade(xi: Football[], shape: Shape) {
+export function footballGrade(xi: Football[], shape: Shape | string[]) {
   const roles = slots(shape),
     f = xi.map((p, i) => fit(p, roles[i]));
   const group = (z: string) => xi.filter((_, i) => zone(roles[i]) === z);
@@ -110,22 +169,38 @@ export function footballGrade(xi: Football[], shape: Shape) {
   const combo =
     styles.has("Playmaker") &&
     (styles.has("Speedster") || styles.has("Poacher"));
-  function metric(z: string, fn: (p: Football) => number) {
+  function metric(z: string, fn: (p: Football, r: string) => number) {
     return average(
-      group(z).map((p) => f[xi.indexOf(p)] * (0.5 * p.overall + 0.5 * fn(p))),
+      group(z).map(
+        (p) =>
+          f[xi.indexOf(p)] *
+          (0.5 * p.overall + 0.5 * fn(p, roles[xi.indexOf(p)])),
+      ),
     );
   }
   const attack =
-    metric(
-      "FWD",
-      (p) => 0.55 * p.shooting + 0.25 * p.pace + 0.2 * p.dribbling,
+    metric("FWD", (p, r) =>
+      r === "CF"
+        ? 0.35 * p.shooting +
+          0.3 * p.passing +
+          0.25 * p.dribbling +
+          0.1 * p.pace
+        : 0.55 * p.shooting + 0.25 * p.pace + 0.2 * p.dribbling,
     ) +
     link +
     (combo ? 2 : 0);
   const control =
-    metric(
-      "MID",
-      (p) => 0.55 * p.passing + 0.25 * p.dribbling + 0.2 * p.defending,
+    metric("MID", (p, r) =>
+      r === "CAM"
+        ? 0.45 * p.passing + 0.35 * p.dribbling + 0.2 * p.shooting
+        : r === "CDM"
+          ? 0.45 * p.defending + 0.35 * p.passing + 0.2 * p.physical
+          : r === "LM" || r === "RM"
+            ? 0.35 * p.passing +
+              0.3 * p.dribbling +
+              0.25 * p.pace +
+              0.1 * p.defending
+            : 0.55 * p.passing + 0.25 * p.dribbling + 0.2 * p.defending,
     ) +
     link +
     (balance ? 2 : -3) +
@@ -133,9 +208,18 @@ export function footballGrade(xi: Football[], shape: Shape) {
   const keeper = xi[0].overall * f[0];
   const defense =
     0.72 *
-      metric(
-        "DEF",
-        (p) => 0.6 * p.defending + 0.25 * p.physical + 0.15 * p.pace,
+      metric("DEF", (p, r) =>
+        r.endsWith("WB")
+          ? 0.35 * p.defending +
+            0.25 * p.pace +
+            0.2 * p.passing +
+            0.2 * p.dribbling
+          : r === "LB" || r === "RB"
+            ? 0.5 * p.defending +
+              0.2 * p.pace +
+              0.15 * p.passing +
+              0.15 * p.physical
+            : 0.6 * p.defending + 0.25 * p.physical + 0.15 * p.pace,
       ) +
     0.28 * keeper +
     link +

@@ -13,14 +13,20 @@ The roster contains 363 footballers and 386 cricketers. Ratings are peak-era gam
 Easy, Medium, Hard, online rooms and Pass & Play use these rules.
 
 - Both managers have 1,500M in dollars for football or rupees for cricket. Both purses are visible. The hammer opens at the displayed price or raises by 10M. The three quick bids add 10M, 25M or 50M immediately. A pass is final for that player. The opening clock is 15 seconds and each bid resets it to eight.
-- Each of the three windows has 11 different lots covering a complete 4-3-3 or T20 XI. Passed players leave the market. No lot appears twice. The clock skips players neither manager can buy.
+- Each of the three windows has 11 different lots covering a complete 4-2-1-3 or T20 XI. Passed players leave the market. No lot appears twice. The clock skips players neither manager can buy.
 - After lots 11, 22 and 33, each side needs at least 3, 7 and 11 signings respectively. Each shortfall brings in a low-rated reserve from outside the auction at 20M. Bid limits protect that money for every unfilled starting place. The corresponding squad caps of 5, 9 and 13 stop one manager stockpiling all the talent early.
 - You have 60 seconds to lock the lineup. Tap or drag to swap. Changing formation reassigns positions. Team strength updates before you commit. In cricket, the pitch, left-right variety and a death bowler contribute to the grade. Failing to confirm in time forfeits the game.
 - Both managers must agree to skip or rematch online. Review the receipts, lineups and highlights or share the verdict card.
 
+### Football positions
+
+Football starts in a 4-2-1-3 with a dedicated CAM. Every window includes a primary LB, RB and CAM. Use the formation menu on the pitch to switch between 14 presets, including 4-2-2-2, 4-3-2-1 and 3-4-2-1 for two attacking midfielders. Tap a shirt marked with an arrow to change one role. For example, change a CM to CAM, a fullback to wing-back, or a striker to CF. Changing the preset resets the individual edits.
+
+Each manager keeps their own setup through bidding, sales and lineup selection. The auction clock continues while you edit. The preview highlights natural fits, while related roles such as ST and CF carry a smaller penalty than unrelated ones. Creative midfielders are graded on passing, dribbling and shooting. A holding midfielder relies more on defending and physicality. Ratings represent estimated peak ability within this game. Footballers on the same overall rating have the same starting price.
+
 ### Impossible
 
-You face a perfect counterbidder in 11 untimed pairs. Both XIs have fixed positions, including batting order. Offer a multiple of 50M for the premium player, including zero. The bot can pay exactly 50M more or pass. The winner pays their own price and the other side signs the alternative for free. The scouting report lists future rating gaps in descending order without revealing the order of play.
+You face a perfect counterbidder in 11 untimed pairs. Both XIs have fixed positions, including the CAM in football and batting order in cricket. Offer a multiple of 50M for the premium player, including zero. The bot can pay exactly 50M more or pass. The winner pays their own price and the other side signs the alternative for free. The scouting report lists future rating gaps in descending order without revealing the order of play.
 
 The solver evaluates all 2,048 allocations using the same team strength formula and precision as the match. It works backwards to find the smallest purse that can force a win against the bot’s 1,500M. At each offer the bot chooses the response that leaves you the least room for error. A correct offer preserves a win against either legal response. More than one price can be correct. Once a mistake makes victory impossible, the review shows the first missed price range. Retry the identical draw or finish and start a new one.
 

@@ -1,11 +1,11 @@
 import { footballPlayers } from "./data/footballPlayers";
 import { cricketPlayers } from "./data/cricketPlayers";
-import { extraFootball, extraCricket } from "./data/expansion";
-import { slots } from "./tactics";
+import { extraCricket } from "./data/expansion";
+import { defaultShape, slots } from "./tactics";
 import { random, type Mode, type Star } from "./types";
 
 export const players: Record<Mode, Star[]> = {
-  Football: [...footballPlayers, ...extraFootball],
+  Football: footballPlayers,
   Cricket: [...cricketPlayers, ...extraCricket],
 };
 export const roster: Record<string, Star> = Object.fromEntries(
@@ -18,7 +18,7 @@ export const naturalRoles = (p: Star): string[] =>
   "position" in p ? p.preferredRoles : [p.role];
 export const seats = (mode: Mode) =>
   mode === "Football"
-    ? slots("4-3-3")
+    ? slots(defaultShape)
     : "WK BAT BAT BAT BAT AR AR BOWL BOWL BOWL BOWL".split(" ");
 export const windows = ["Opening", "Main draw", "Final call"] as const;
 export const floors = [3, 7, 11],
@@ -63,7 +63,15 @@ export function draw(
     positions: number[] = [];
   for (let w = 0; w < (paired ? 1 : 3); w++) {
     const tiers = shuffle([0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2]);
-    const lots = order.map(({ cards, index }, i) => {
+    const lots = order.map(({ cards, seat, index }, i) => {
+      // Protect both fullbacks and a specialist No. 10 in every window.
+      if (mode === "Football" && ["LB", "RB", "CAM"].includes(seat)) {
+        const specialists = cards.filter(
+          (p) =>
+            naturalRoles(p)[0] === seat && !used.has(p.id) && !recent.has(p.id),
+        );
+        if (specialists.length >= 2) cards = specialists;
+      }
       const high = mode === "Football" ? 91 : 87;
       const star = pick(cards, (p) =>
         paired

@@ -4,7 +4,16 @@ import { play, type Cue } from "./audio";
 import { motion } from "framer-motion";
 import { FastForward, Share2, Trophy, RotateCw, Radio } from "lucide-react";
 import { simulate, overs, type Result, type Innings } from "./sim";
-import { duration, xi, role, manager, money, roster, type Game } from "./game";
+import {
+  teamSlots,
+  duration,
+  xi,
+  role,
+  manager,
+  money,
+  roster,
+  type Game,
+} from "./game";
 import { clamp, sides } from "./types";
 import type { LiveProps } from "./main";
 
@@ -46,7 +55,13 @@ async function share(g: Game, result: Result) {
       const y = 300 + i * 61;
       c.fillStyle = i % 2 ? "#141416" : "#1b1b1f";
       c.fillRect(x, y, 490, 58);
-      text(role(p), x + 13, y + 37, 18, accent);
+      text(
+        g.mode === "Football" ? teamSlots(g, s)[i] : role(p),
+        x + 13,
+        y + 37,
+        18,
+        accent,
+      );
       text(p.name, x + 85, y + 38, 24, "white", 340);
       text(String(p.overall), x + 443, y + 38, 21, "#b0b0ba");
     });
@@ -442,9 +457,9 @@ export function Match({ g, r, leave }: LiveProps & { leave: () => void }) {
                     <i />
                     {manager(g, s)}
                   </h3>
-                  {xi(g, s).map((p) => (
+                  {xi(g, s).map((p, i) => (
                     <div key={p.id}>
-                      <small>{role(p)}</small>
+                      <small>{football ? teamSlots(g, s)[i] : role(p)}</small>
                       {p.name}
                     </div>
                   ))}

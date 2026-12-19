@@ -4,7 +4,7 @@ import { createGame, update, roster, publicGame, type Game } from "../src/game";
 import { draw, seats, naturalRoles } from "../src/market";
 import { chip, counter } from "../src/perfect";
 import { simulate } from "../src/sim";
-import { footballGrade, cricketGrade } from "../src/tactics";
+import { defaultShape, footballGrade, cricketGrade } from "../src/tactics";
 import type { Cricket, Football } from "../src/types";
 
 function offer(g: Game, amount: number) {
@@ -107,7 +107,10 @@ for (const mode of ["Football", "Cricket"] as const) {
       const grade = (ids: string[]) =>
         Number(
           (mode === "Football"
-            ? footballGrade(ids.map((id) => roster[id]) as Football[], "4-3-3")
+            ? footballGrade(
+                ids.map((id) => roster[id]) as Football[],
+                defaultShape,
+              )
             : cricketGrade(ids.map((id) => roster[id]) as Cricket[], g.pitch)
           ).strength.toFixed(9),
         );

@@ -1,5 +1,10 @@
 import { roster } from "./market";
-import { cricketGrade, footballGrade, type Pitch } from "./tactics";
+import {
+  defaultShape,
+  cricketGrade,
+  footballGrade,
+  type Pitch,
+} from "./tactics";
 import type { Mode, Football, Cricket, Star } from "./types";
 
 // Impossible is an open-price auction. A rival may only top the offer by one chip.
@@ -35,7 +40,7 @@ function solve(g: Board) {
   const score = (xi: Star[]) =>
     Number(
       (g.mode === "Football"
-        ? footballGrade(xi as Football[], "4-3-3")
+        ? footballGrade(xi as Football[], defaultShape)
         : cricketGrade(xi as Cricket[], g.pitch)
       ).strength.toFixed(9),
     );

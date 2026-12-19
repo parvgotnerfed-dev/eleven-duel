@@ -74,7 +74,7 @@ export function Challenge({ g, r }: LiveProps) {
     <main className="challenge">
       <div className="row duel-top">
         <span>Impossible &nbsp; / &nbsp; {i + 1} of 11</span>
-        <span>{g.mode === "Football" ? "4-3-3" : g.pitch}</span>
+        <span>{g.mode === "Football" ? g.shapes[0] : g.pitch}</span>
       </div>
       <div className="duel-progress">
         {g.pool.map((id, j) => (

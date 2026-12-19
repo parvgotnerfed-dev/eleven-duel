@@ -4,10 +4,16 @@ import {
   battingSkill,
   bowlingSkill,
   fit,
-  slots,
   zone,
 } from "./tactics";
-import { xi, manager, type Game, type Football, type Cricket } from "./game";
+import {
+  teamSlots,
+  xi,
+  manager,
+  type Game,
+  type Football,
+  type Cricket,
+} from "./game";
 import {
   random,
   range,
@@ -117,7 +123,7 @@ export const simulate = (g: Game): Result => {
 function football(g: Game): Result {
   const rand = random(g.seed ^ 0xbadcafe),
     teams = sides.map((s) => xi(g, s) as Football[]);
-  const grades = sides.map((s) => footballGrade(teams[s], g.shapes[s]));
+  const grades = sides.map((s) => footballGrade(teams[s], teamSlots(g, s)));
   const { winner, strengths } = decision(grades);
   // Schedule scoring plays up front. All other attempts miss or are saved.
   const gap = Math.abs(grades[0].strength - grades[1].strength);
@@ -183,22 +189,31 @@ function football(g: Game): Result {
     if (minute === 45) record("Half-time. The managers regroup.");
     if (goal === undefined && rand() > clamp(0.255 + edge * 0.009, 0.06, 0.55))
       continue;
-    const roles = slots(g.shapes[side]),
+    const roles = teamSlots(g, side),
       players = teams[side];
     function pick(assist: boolean, except?: Football) {
       const weights = players.map((p, i) => {
         const z = zone(roles[i]);
-        const weight = assist
-          ? z === "MID"
-            ? 6
-            : z === "DEF"
-              ? 2
-              : 3
-          : z === "FWD"
-            ? 10
-            : z === "MID"
-              ? 3
-              : 1;
+        const weight =
+          roles[i] === "CAM"
+            ? assist
+              ? 9
+              : 6
+            : roles[i] === "CF"
+              ? assist
+                ? 6
+                : 8
+              : assist
+                ? z === "MID"
+                  ? 6
+                  : z === "DEF"
+                    ? 2
+                    : 3
+                : z === "FWD"
+                  ? 10
+                  : z === "MID"
+                    ? 3
+                    : 1;
         return i === 0 || p === except
           ? 0
           : weight * fit(p, roles[i]) * (assist ? p.passing : p.shooting) ** 2;

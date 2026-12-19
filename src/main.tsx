@@ -38,6 +38,7 @@ import {
   RAISES,
   difficulties,
   draftBoard,
+  teamSlots,
   naturalRoles,
   manager,
   type Difficulty,
@@ -53,6 +54,8 @@ import {
 } from "./game";
 import {
   formations,
+  pitchRows,
+  roleChoices,
   slots,
   fit,
   cricketGrade,
@@ -312,7 +315,7 @@ function Attributes({ p }: { p: Star }) {
           Shot: p.shooting,
           Pass: p.passing,
           Dribble: p.dribbling,
-          Defend: p.defending,
+          [p.position === "GK" ? "Saving" : "Defend"]: p.defending,
           Power: p.physical,
         }
       : {
@@ -333,15 +336,71 @@ function Attributes({ p }: { p: Star }) {
     </div>
   );
 }
-function DraftBoard({
+type ManagerProps = LiveProps & { side: Side };
+function ShapePicker({
   g,
+  r,
   side,
-  local,
-}: {
-  g: Game;
-  side: Side;
-  local: boolean;
-}) {
+  after,
+}: ManagerProps & { after?: () => void }) {
+  return (
+    <select
+      className="shape-picker"
+      aria-label="Formation"
+      disabled={g.ready[side]}
+      value={g.custom[side] ? "custom" : g.shapes[side]}
+      onChange={(e) => {
+        r.act(side, { type: "shape", value: e.currentTarget.value as Shape });
+        after?.();
+      }}
+    >
+      {g.custom[side] && (
+        <option disabled value="custom">
+          {g.shapes[side]} · Edited
+        </option>
+      )}
+      {(Object.keys(formations) as Shape[]).map((shape) => {
+        const count = slots(shape).filter((role) => role === "CAM").length;
+        return (
+          <option key={shape} value={shape}>
+            {shape}
+            {count ? " · " + (count === 2 ? "2 CAM" : "CAM") : ""}
+          </option>
+        );
+      })}
+    </select>
+  );
+}
+function RolePicker({ g, r, side, index }: ManagerProps & { index: number }) {
+  const shape = g.shapes[side],
+    roles = teamSlots(g, side),
+    choices = roleChoices(shape, roles, index);
+  if (choices.length < 2) return null;
+  return (
+    <select
+      className="role-picker"
+      aria-label={"Change " + roles[index] + " position " + (index + 1)}
+      disabled={g.ready[side]}
+      value={roles[index]}
+      onChange={(e) =>
+        r.act(side, {
+          type: "position",
+          index,
+          shape,
+          value: e.currentTarget.value,
+        })
+      }
+    >
+      {choices.map((role) => (
+        <option key={role} value={role}>
+          {role}
+        </option>
+      ))}
+    </select>
+  );
+}
+function DraftBoard({ g, side, r }: ManagerProps) {
+  const local = r.isLocal;
   const rows = draftBoard(g, side);
   const football = g.mode === "Football";
   const roles = naturalRoles(roster[g.pool[g.index]]);
@@ -350,9 +409,12 @@ function DraftBoard({
     (sale) => sale.owner === side && sale.reserve,
   ).length;
   const lines = football
-    ? [[8, 9, 10], [6, 5, 7], [1, 2, 3, 4], [0]]
+    ? pitchRows(g.shapes[side])
     : [[0], [1, 2, 3, 4], [5, 6], [7, 8, 9, 10]];
   const titles = ["Wicketkeeper", "Batters", "All-rounders", "Bowlers"];
+  const natural = rows
+    .slice(0, 11)
+    .filter((x) => x.player && !x.mismatch).length;
   const missing = rows.slice(0, 11).some((x) => x.mismatch);
   function seat(i: number) {
     const { position, player, mismatch } = rows[i];
@@ -380,6 +442,7 @@ function DraftBoard({
           <div className="jersey">
             <Shirt />
             <b>{player?.overall ?? position}</b>
+            <RolePicker g={g} r={r} side={side} index={i} />
           </div>
         ) : null}
         {player ? (
@@ -401,12 +464,25 @@ function DraftBoard({
     <aside className="draft" aria-label="Your squad">
       <div className="row team-title">
         <h2>{local ? manager(g, side) + "’s team" : "Your team"}</h2>
-        <span>
-          {football && <b>{g.shapes[side]}</b>}
-          {Math.min(11, total)} / 11 signed
-        </span>
+        {football && <ShapePicker g={g} r={r} side={side} />}
+        <span>{Math.min(11, total)} / 11 signed</span>
       </div>
-      <div className={football ? "pitch" : "cricket-lines"}>
+      {football && (
+        <div className="tactics-note">
+          Tap a shirt with ▾ to change its role.{" "}
+          <b>
+            {natural} natural {natural === 1 ? "fit" : "fits"}
+          </b>
+        </div>
+      )}
+      <div
+        className={football ? "pitch rows-" + lines.length : "cricket-lines"}
+        style={
+          football
+            ? { gridTemplateRows: "repeat(" + lines.length + ",1fr)" }
+            : undefined
+        }
+      >
         {football && (
           <svg
             className="markings"
@@ -679,7 +755,7 @@ function Auction({ g, r }: LiveProps) {
           side={side}
         />
       </div>
-      <DraftBoard g={g} side={side} local={r.isLocal} />
+      <DraftBoard g={g} side={side} r={r} />
     </main>
   );
 }
@@ -688,10 +764,10 @@ function Lineup({ g, r }: LiveProps) {
     [selected, select] = useState<number | null>(null);
   const list = squad(g, side),
     football = g.mode === "Football",
-    positions = slots(g.shapes[side]),
+    positions = teamSlots(g, side),
     locked = g.ready[side];
   const { strength, notes } = football
-    ? footballGrade(list.slice(0, 11) as Football[], g.shapes[side])
+    ? footballGrade(list.slice(0, 11) as Football[], positions)
     : cricketGrade(list.slice(0, 11) as Cricket[], g.pitch);
   function swap(a: number, b: number) {
     if (!locked && a !== b) r.act(side, { type: "swap", a, b });
@@ -727,19 +803,7 @@ function Lineup({ g, r }: LiveProps) {
           <h2>Your XI</h2>
         )}
         {football ? (
-          <select
-            aria-label="Formation"
-            disabled={locked}
-            value={g.shapes[side]}
-            onChange={(e) => {
-              r.act(side, { type: "shape", value: e.target.value as Shape });
-              select(null);
-            }}
-          >
-            {Object.keys(formations).map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+          <ShapePicker g={g} r={r} side={side} after={() => select(null)} />
         ) : (
           <span className="tag">{g.pitch}</span>
         )}
@@ -815,6 +879,9 @@ function Lineup({ g, r }: LiveProps) {
                   : list[selected].specialty}
               </p>
               <Attributes p={list[selected]} />
+              {football && selected < 11 && (
+                <RolePicker g={g} r={r} side={side} index={selected} />
+              )}
             </>
           )}
           <button
@@ -1005,7 +1072,7 @@ function App() {
                   "04 · Set tactics",
                   "You share 60s and both must lock an XI. " +
                     (mode === "Football"
-                      ? "Match players to roles, link clubs and nations and field a keeper."
+                      ? "Choose your formation above the auction pitch. Tap a shirt with an arrow to change its position. A new formation resets individual edits. Changes carry into the final XI. The clock keeps running."
                       : "Pick a keeper, five bowlers and a left-right top order. Save finishers for late overs."),
                 ],
                 [

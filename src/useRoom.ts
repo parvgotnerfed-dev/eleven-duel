@@ -20,7 +20,7 @@ const code = () =>
     String.fromCharCode(65 + (b % 26)),
   ).join("");
 // Both peers simulate locally. Keep older scoring rules out of new rooms.
-const prefix = "eleven-duel-v7-";
+const prefix = "eleven-duel-v8-";
 type Link =
   | "home"
   | "local"
@@ -70,8 +70,10 @@ export function useRoom(loadPeer = () => import("peerjs")) {
     botDue = useRef(Infinity);
   function commit(next: Game) {
     if (current.current === next) return;
+    const prev = current.current;
     current.current = next;
-    botDue.current = next.ai ? Date.now() + aiDelay(next.ai) : Infinity;
+    if (!prev || prev.seed !== next.seed || prev.revision !== next.revision)
+      botDue.current = next.ai ? Date.now() + aiDelay(next.ai) : Infinity;
     setGame(next);
     if (!guest.current && connection.current?.open)
       connection.current.send({
@@ -263,8 +265,11 @@ export function useRoom(loadPeer = () => import("peerjs")) {
               packet.phase === g.phase &&
               packet.index === g.index &&
               packet.round === g.round &&
-              (g.phase !== "auction" || packet.revision === g.revision) &&
-              packet.action
+              packet.action &&
+              (g.phase !== "auction" ||
+                packet.revision === g.revision ||
+                packet.action.type === "shape" ||
+                packet.action.type === "position")
             )
               commit(update(g, 1, packet.action));
           }

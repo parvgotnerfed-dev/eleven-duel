@@ -16,6 +16,8 @@ import {
   slots,
   zone,
   formations,
+  defaultShape,
+  roleChoices,
   pitches,
   type Shape,
   type Pitch,
@@ -43,6 +45,7 @@ export type Action =
   | { type: "bid"; expectedPrice?: number; add: 0 | (typeof RAISES)[number] }
   | { type: "pass" | "ready" | "auto" | "skip" | "rematch" }
   | { type: "swap"; a: number; b: number }
+  | { type: "position"; index: number; value: string; shape: Shape }
   | { type: "shape"; value: Shape };
 export interface Sale {
   id: string;
@@ -72,6 +75,7 @@ export interface Game {
   cash: Pair<number>;
   ready: Pair<boolean>;
   shapes: Pair<Shape>;
+  custom: Pair<string[] | null>;
   pitch: Pitch;
   toss: Side;
   forfeit?: Pair<boolean>;
@@ -115,7 +119,8 @@ export function createGame(
     squads: [[], []],
     cash: [BUDGET, BUDGET],
     ready: [false, false],
-    shapes: ["4-3-3", "4-3-3"],
+    shapes: [defaultShape, defaultShape],
+    custom: [null, null],
   };
   if (paired) {
     const initial = startingChips(g) * chip;
@@ -127,6 +132,8 @@ export function createGame(
   }
   return g;
 }
+export const teamSlots = (g: Game, s: Side) =>
+  g.custom[s] ?? slots(g.shapes[s]);
 export const manager = (g: Game, s: Side) =>
   g.ai ? (s === 0 ? "You" : "AI · " + g.ai) : team(s);
 export const squad = (g: Game, s: Side) => g.squads[s].map((id) => roster[id]);
@@ -170,7 +177,7 @@ export function draftBoard(g: Game, s: Side) {
   const team = squad(g, s);
   const football = g.mode === "Football";
   const seats = football
-    ? slots(g.shapes[s])
+    ? teamSlots(g, s)
     : ["WK", "BAT", "AR", "BOWL"].flatMap((r) =>
         Array<string>(targets[r]).fill(r),
       );
@@ -216,7 +223,7 @@ export function groups(g: Game, s: Side) {
         open: Array<string>(Math.max(0, target - members.length)).fill(label),
       };
     });
-  const seats = slots(g.shapes[s]);
+  const seats = teamSlots(g, s);
   const assigned = matchSeats(team as Football[], seats);
   return ["GK", "DEF", "MID", "FWD"].map((label) => {
     const open = seats.filter((r, i) => zone(r) === label && !assigned[i]);
@@ -262,7 +269,7 @@ function settle(g: Game, now: number) {
   g.end = now + (g.leader === null ? 550 : 1050);
 }
 function auto(g: Game, s: Side) {
-  g.squads[s] = arrange(squad(g, s), g.shapes[s], g.pitch).map((p) => p.id);
+  g.squads[s] = arrange(squad(g, s), teamSlots(g, s), g.pitch).map((p) => p.id);
 }
 // A missed window costs an actual squad slot. Reserves are selected from
 // outside the auction, so neither manager can recycle a passed star.
@@ -396,6 +403,38 @@ export function update(
       challenge: { initial: g.challenge.initial, node: 1, review: [] },
     };
   }
+  if (a.type === "shape" || a.type === "position") {
+    if (
+      g.mode !== "Football" ||
+      g.challenge ||
+      g.ready[s] ||
+      !["auction", "sold", "lineup"].includes(g.phase)
+    )
+      return state;
+    if (a.type === "shape") {
+      if (typeof a.value !== "string" || !Object.hasOwn(formations, a.value))
+        return state;
+      g.shapes[s] = a.value;
+      g.custom[s] = null;
+    } else {
+      const roles = teamSlots(g, s);
+      if (
+        a.shape !== g.shapes[s] ||
+        !Number.isInteger(a.index) ||
+        a.index < 1 ||
+        a.index > 10 ||
+        roles[a.index] === a.value ||
+        !roleChoices(a.shape, roles, a.index).includes(a.value)
+      )
+        return state;
+      roles[a.index] = a.value;
+      g.custom[s] = roles.join(" ") === slots(a.shape).join(" ") ? null : roles;
+    }
+    // A tactical edit does not invalidate an opponent's in-flight bid or reset the clock.
+    if (g.phase === "lineup") auto(g, s);
+    else g.revision = state.revision;
+    return g;
+  }
   if (g.phase === "auction" && g.challenge) {
     if (
       s !== 0 ||
@@ -438,14 +477,6 @@ export function update(
       [a.a, a.b].every((i) => Number.isInteger(i) && i >= 0 && i < ids.length)
     ) {
       [ids[a.a], ids[a.b]] = [ids[a.b], ids[a.a]];
-    } else if (
-      a.type === "shape" &&
-      g.mode === "Football" &&
-      typeof a.value === "string" &&
-      Object.hasOwn(formations, a.value)
-    ) {
-      g.shapes[s] = a.value;
-      auto(g, s);
     } else if (a.type === "auto") auto(g, s);
     else if (a.type === "ready" && ids.length >= 11) g.ready[s] = true;
     else return state;
